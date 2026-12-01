@@ -2,8 +2,8 @@
  "name": "iconglass-studio",
  "background": {
   "colors": [
-   "#4A86FF",
-   "#1A2C8A"
+   "#BCD6FF",
+   "#8CB4F2"
   ]
  },
  "layers": [
@@ -28,7 +28,7 @@
      "src": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\"><circle cx=\"486\" cy=\"520\" r=\"9\" fill=\"#fff\"/><circle cx=\"534\" cy=\"470\" r=\"7\" fill=\"#fff\"/><circle cx=\"500\" cy=\"420\" r=\"6\" fill=\"#fff\"/><circle cx=\"548\" cy=\"400\" r=\"10\" fill=\"#fff\"/><circle cx=\"470\" cy=\"372\" r=\"6\" fill=\"#fff\"/></svg>",
      "fill": {
       "type": "solid",
-      "color": "#FFF6D8"
+      "color": "#FFFFFF"
      },
      "layout": {
       "scale": 100
@@ -44,7 +44,7 @@
     "specular": true,
     "translucency": {
      "enabled": true,
-     "value": 20
+     "value": 35
     },
     "shadow": {
      "enabled": false,
@@ -60,11 +60,11 @@
       "stops": [
        {
         "offset": 0,
-        "color": "#FFE08A"
+        "color": "#F4F8FF"
        },
        {
         "offset": 1,
-        "color": "#F5A623"
+        "color": "#DCE8FF"
        }
       ]
      },
@@ -82,7 +82,7 @@
     "specular": true,
     "translucency": {
      "enabled": true,
-     "value": 55
+     "value": 30
     },
     "refraction": {
      "enabled": true

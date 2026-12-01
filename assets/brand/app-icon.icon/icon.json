@@ -4,8 +4,8 @@
   ],
   "fill" : {
     "linear-gradient" : [
-      "srgb:0.29020,0.52549,1.00000,1.00000",
-      "srgb:0.10196,0.17255,0.54118,1.00000"
+      "srgb:0.73725,0.83922,1.00000,1.00000",
+      "srgb:0.54902,0.70588,0.94902,1.00000"
     ],
     "orientation" : {
       "start" : {
@@ -27,7 +27,7 @@
         {
           "blend-mode" : "normal",
           "fill" : {
-            "solid" : "srgb:1.00000,0.96471,0.84706,1.00000"
+            "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
           },
           "glass" : true,
           "hidden" : false,
@@ -77,8 +77,8 @@
           "blend-mode" : "normal",
           "fill" : {
             "linear-gradient" : [
-              "srgb:1.00000,0.87843,0.54118,1.00000",
-              "srgb:0.96078,0.65098,0.13725,1.00000"
+              "srgb:0.95686,0.97255,1.00000,1.00000",
+              "srgb:0.86275,0.90980,1.00000,1.00000"
             ],
             "orientation" : {
               "start" : {
@@ -127,7 +127,7 @@
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.2
+        "value" : 0.35
       }
     },
     {
@@ -194,7 +194,7 @@
       "specular" : true,
       "translucency" : {
         "enabled" : true,
-        "value" : 0.55
+        "value" : 0.3
       }
     }
   ],
