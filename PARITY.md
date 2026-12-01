@@ -43,11 +43,11 @@ Legend: [x] done and checked · [ ] to do · [~] partly done (note says what is 
 - [ ] Marquee (drag a box) selects several layers [A]
 - [ ] Arrow keys nudge the selection by 1 pt (Shift 10 pt) [A]
 - [ ] Gradient From/To handles on the selected layer when its fill is a gradient [A]
-- [ ] Bottom left: platform picker, iOS · macOS (rounded square) and watchOS (circle) [A][P]
-- [ ] Bottom right: appearance picker, Default, Dark, Mono [A][P]
-- [ ] Mono Options pop-over: Light or Dark, Tinted on/off, tint colour sliders [A]
-- [ ] Mono renders Clear Light, Clear Dark, Tinted Light, Tinted Dark [A][W]
-- [ ] watchOS renders as a circle on the 1088 canvas grid [A][W]
+- [x] Bottom left: platform picker, iOS · macOS (rounded square) and watchOS (circle) [A][P]
+- [x] Bottom right: appearance picker, Default, Dark, Mono [A][P]
+- [x] Mono Options pop-over: Light or Dark, Tinted on/off, tint colour sliders [A]
+- [x] Mono renders Clear Light, Clear Dark, Tinted Light, Tinted Dark [A][W]
+- [x] watchOS renders as a circle on the 1088 canvas grid [A][W]
 
 ## 4. Toolbar (preview only, never edits the icon) [A]
 - [ ] Background colour well [A]
@@ -61,44 +61,44 @@ Legend: [x] done and checked · [ ] to do · [~] partly done (note says what is 
 - [ ] Rendering buttons ⊘ / 26 / 27: no glass, iOS 26 material, iOS 27 material (inferred from [P] screenshot)
 
 ## 5. Inspector: section scope pickers [A]
-- [ ] Color, Liquid Glass and Composition each have a pop-up: All, or the appearance or platform selected in the canvas [A]
-- [ ] Color and Liquid Glass vary by appearance (Default, Dark, Mono); Composition varies by platform (iOS/macOS, watchOS) [A]
-- [ ] In All, customised values show as sub-rows (Dark, Mono, watchOS) under the setting, each with an X to remove [A][P]
-- [ ] Each setting has a "Vary for <appearance or platform>" menu to add a sub-row [A]
-- [ ] Right-click a setting or section: Copy and Paste setting or section [A]
-- [ ] Number fields accept maths: 35*3, *2 [A]
+- [~] Color, Liquid Glass and Composition each have a pop-up: All, or the appearance or platform selected in the canvas [A] (built, check pending)
+- [~] Color and Liquid Glass vary by appearance (Default, Dark, Mono); Composition varies by platform (iOS/macOS, watchOS) [A] (built, check pending)
+- [~] In All, customised values show as sub-rows (Dark, Mono, watchOS) under the setting, each with an X to remove [A][P] (built, check pending)
+- [~] Each setting has a "Vary for <appearance or platform>" menu to add a sub-row [A] (built, check pending)
+- [~] Right-click a setting or section: Copy and Paste setting or section [A] (built, check pending)
+- [~] Number fields accept maths: 35*3, *2 [A] (built, check pending)
 
 ## 6. Inspector: Color [A]
 - [x] Opacity [A]
 - [x] Blend Mode [A]
-- [~] Fill: Automatic, None, Solid, Gradient (None is missing; Automatic exists)
+- [~] Fill: Automatic, None, Solid, Gradient (built; None render check pending)
 - [x] Solid colour well [A]
 - [~] Gradient From and To wells (have them; need a swap button on hover and canvas handles)
 - [~] Per-appearance values (Dark fill and opacity done; Mono and Blend Mode missing)
 
 ## 7. Inspector: Liquid Glass [A][P]
-- [ ] Layer: one Liquid Glass (Effects) switch only [A]
-- [ ] Group: Mode Individual or Combined [A]
-- [ ] Group: Specular (Off, Automatic, Inside, Outside) [P]
-- [ ] Group: Blur switch and amount [A][P]
-- [ ] Group: Refractivity switch with the 2-D pad and its two values [P]
-- [ ] Group: Translucency switch and amount [A][P]
-- [ ] Group: Shadow Neutral / Chromatic / Off and amount [P][W]
-- [ ] Every glass setting can vary for Dark and Mono [A][P]
-- [ ] Combined mode renders the group's layers as one glass shape [A]
+- [x] Layer: one Liquid Glass (Effects) switch only [A]
+- [x] Group: Mode Individual or Combined [A]
+- [~] Group: Specular (Off, Automatic, Inside, Outside) [P] (built, check pending)
+- [~] Group: Blur switch and amount [A][P] (built, check pending)
+- [~] Group: Refractivity switch with the 2-D pad and its two values [P] (built, check pending)
+- [~] Group: Translucency switch and amount [A][P] (built, check pending)
+- [~] Group: Shadow Neutral / Chromatic / Off and amount [P][W] (built, check pending)
+- [~] Every glass setting can vary for Dark and Mono [A][P] (built, check pending)
+- [~] Combined mode renders the group's layers as one glass shape [A] (built, check pending)
 - [~] Advanced (our extra: dispersion, highlight strengths, frost). Keep, marked as extra.
 
 ## 8. Inspector: Composition [A][P]
 - [x] Visible switch [A]
-- [ ] Image pop-up with Replace… [A]
+- [~] Image pop-up with Replace… [A] (built, check pending)
 - [x] Layout x, y in pt and scale in % [A][P]
-- [ ] Visible, Image and Layout can vary for watchOS [A][W]
+- [~] Visible, Image and Layout can vary for watchOS [A][W] (built, check pending)
 - [ ] Group composition: Visible and Layout move the whole group [A]
 
 ## 9. Document inspector [A]
-- [ ] Platforms: "iOS, macOS" pop-up (iOS, macOS / iOS Only / macOS Only) and a watchOS switch [A]
-- [ ] Hiding a platform hides its picker and controls [A]
-- [ ] Icon background fill (Automatic, Solid, Gradient) per appearance lives on the root row [A]
+- [~] Platforms: "iOS, macOS" pop-up (iOS, macOS / iOS Only / macOS Only) and a watchOS switch [A] (built, check pending)
+- [~] Hiding a platform hides its picker and controls [A] (built, check pending)
+- [~] Icon background fill (Automatic, Solid, Gradient) per appearance lives on the root row [A] (built, check pending)
 
 ## 10. Menus and shortcuts [A][P]
 - [ ] File: New, Open…, Save (Ctrl S), Save As…, Export… (flattened image), Close
@@ -112,7 +112,7 @@ Legend: [x] done and checked · [ ] to do · [~] partly done (note says what is 
 - [x] Open and save .icon (zipped package) [S]
 - [x] Dark fill, opacity and hidden as specializations [S]
 - [ ] All varied settings saved and read as specializations (appearance dark and tinted for Mono; idiom for watchOS) [S]
-- [ ] Group glass saved on the group: lighting individual/combined, specular, blur-material, translucency, shadow [S]
+- [~] Group glass saved on the group: lighting individual/combined, specular, blur-material, translucency, shadow [S] (built, check pending)
 - [ ] supported-platforms saved from the Document inspector [S]
 - [ ] Export flattened PNG for a chosen platform, appearance and size [A][W]
 
