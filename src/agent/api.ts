@@ -135,9 +135,12 @@ function insert(specs: LayerSpec[], parentId: string | null, prepared: Awaited<R
   for (const spec of [...specs].reverse()) {
     const name = prepared.names.get(spec)!;
     if (spec.type === 'group') {
-      const { type, layers = [], ...fields } = spec;
+      const { type, layers = [], liquidGlass, ...fields } = spec as typeof spec & { liquidGlass?: GlassPatch };
       const id = addGroup();
-      updateLayer(id, { ...fields, name });
+      // Glass lives on the group: take it from the recipe group, else from its first layer that sets it.
+      const glass = liquidGlass ?? layers.find((l) => l.liquidGlass)?.liquidGlass;
+      const group = $layers.get().find((l) => l.id === id)!;
+      updateLayer(id, { ...fields, name, ...(glass && { liquidGlass: mergeGlass(group.liquidGlass, glass) }) });
       insert(layers, id, prepared);
       continue;
     }

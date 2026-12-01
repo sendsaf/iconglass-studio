@@ -1,12 +1,25 @@
 import { zipSync } from 'fflate';
-import type { RenderContext, Layer, BackgroundConfig, AppearanceMode, LayerEffects } from '../types/index';
+import type { RenderContext, Layer, BackgroundConfig, AppearanceMode, LayerEffects, FillConfig } from '../types/index';
 import type { LiquidGlassConfig } from '../types/index';
 import { squirclePath, createBackgroundCanvas } from './ImageProcessor';
+
+// The shape of the icon for the platform being drawn: iOS and macOS use the squircle, watchOS a circle.
+let currentShape: 'squircle' | 'circle' = 'squircle';
+const circleCache = new Map<number, Path2D>();
+function iconPath(size: number): Path2D {
+  if (currentShape === 'squircle') return squirclePath(size);
+  let p = circleCache.get(size);
+  if (!p) { p = new Path2D(); p.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); circleCache.set(size, p); }
+  return p;
+}
+/** watchOS draws the same 1024 grid on a 1088 canvas, so artwork sits smaller inside the circle. */
+export const WATCH_SCALE = 1024 / 1088;
 import { LiquidGlassRenderer } from './LiquidGlass';
 import { forAppearance } from './appearance';
 import { CHICLET_CLEAR_HIGHLIGHTS, CHICLET_HIGHLIGHTS, CHICLET_LIGHT_LONGITUDE, CHICLET_LUMINANCE, CLEAR_MODE, LAYER_SHADOW, MATERIAL, MITIGATED, SYSTEM_GRADIENT } from './glassContract';
 import type { DarklightPlacement, GlassRenderer, LiquidGlassParams, Vcm } from './glassContract';
-import { $webgl2Restores, setWebgl2Status, setWebgl2Error } from '../store/uiStore';
+import { $webgl2Restores, setWebgl2Status, setWebgl2Error, $tintHue, $tintSat } from '../store/uiStore';
+import { isMono } from './appearance';
 
 type RGB = { r: number; g: number; b: number };
 type Frame = { x: number; y: number; w: number; h: number };
@@ -106,8 +119,10 @@ function layerShadow(layer: Layer, content: HTMLCanvasElement, frame: Frame, siz
   const { shadow } = layer.liquidGlass;
   if (!shadow.enabled || shadow.value <= 0) return null;
 
-  const alpha = Math.min(1, LAYER_SHADOW.neutralOpacity * shadow.value / 100);
-  const overdraw = Math.min(1, translucency / LAYER_SHADOW.translucencyForMaxOverdraw) * LAYER_SHADOW.maxOverdraw.neutral;
+  // Chromatic ("layer-color" in .icon) casts the artwork's own colour, darkened; Neutral casts black.
+  const chromatic = shadow.type === 'chromatic';
+  const alpha = Math.min(1, (chromatic ? LAYER_SHADOW.vibrantOpacity : LAYER_SHADOW.neutralOpacity) * shadow.value / 100);
+  const overdraw = Math.min(1, translucency / LAYER_SHADOW.translucencyForMaxOverdraw) * (chromatic ? LAYER_SHADOW.maxOverdraw.vibrant : LAYER_SHADOW.maxOverdraw.neutral);
   const work = Math.min(size, LAYER_SHADOW_WORK_SIZE);
   const q = work / size;
   const u = work / 1024;
@@ -119,7 +134,7 @@ function layerShadow(layer: Layer, content: HTMLCanvasElement, frame: Frame, siz
   const inside = frame.x >= 0 && frame.y >= 0 && frame.x + frame.w <= size && frame.y + frame.h <= size;
   const dx = inside ? Math.round((layer.layout.x / 100) * size) : 0;
   const dy = inside ? Math.round((layer.layout.y / 100) * size) : 0;
-  const key = `${size}:${tintKey}:${layer.layout.scale}:${inside ? '' : `${layer.layout.x}:${layer.layout.y}`}`;
+  const key = `${size}:${tintKey}:${layer.layout.scale}:${chromatic ? 'c' : 'n'}:${inside ? '' : `${layer.layout.x}:${layer.layout.y}`}`;
 
   let entry = shadowCache.get(layer.id);
   if (entry?.key !== key) {
@@ -143,7 +158,7 @@ function layerShadow(layer: Layer, content: HTMLCanvasElement, frame: Frame, siz
     ac.globalCompositeOperation = 'destination-in';
     ac.drawImage(near, 0, 0);
     ac.globalCompositeOperation = 'source-atop';
-    ac.fillStyle = '#000';
+    ac.fillStyle = chromatic ? `rgba(0,0,0,${1 - LAYER_SHADOW.vibrantBrightness})` : '#000';
     ac.fillRect(0, 0, side, side);
 
     const canvas = entry?.canvas ?? document.createElement('canvas');
@@ -310,7 +325,7 @@ function releaseLargeScratch(): void {
     for (const { canvas } of scratchPool.values()) {
       if (canvas.width > 2048) canvas.width = canvas.height = 0;
     }
-    if (featherMask && featherMask.width > 2048) featherMask = null;
+    for (const k of ["squircle", "circle"] as const) { const m = featherMasks[k]; if (m && m.width > 2048) featherMasks[k] = null; }
     for (const [key, entry] of bgCanvasCache) if (entry.canvas.width > 2048) bgCanvasCache.delete(key);
     for (const [id, entry] of shadowCache) if (parseInt(entry.key) > 2048) shadowCache.delete(id);
     for (const key of rasterCache.keys()) if (Number(key.slice(key.lastIndexOf(':') + 1)) > 2048) rasterCache.delete(key);
@@ -608,6 +623,15 @@ function drawLayerBevel(
   }
 }
 
+/** Gradient fill between its From and To points (fractions of the icon canvas), top to bottom by default. */
+function fillGradient(ctx: CanvasRenderingContext2D, fill: Extract<FillConfig, { type: 'gradient' }>, size: number): CanvasGradient {
+  const from = fill.from ?? [0.5, 0];
+  const to = fill.to ?? [0.5, 1];
+  const grad = ctx.createLinearGradient(from[0] * size, from[1] * size, to[0] * size, to[1] * size);
+  fill.stops.forEach((st) => grad.addColorStop(st.offset, st.color));
+  return grad;
+}
+
 async function buildContentCanvas(
   layer: Layer,
   size: number,
@@ -653,27 +677,25 @@ async function buildContentCanvas(
         ? /\.svg$/i.test(layer.sourceFile ?? '') && isLightArt(img, layer.blobUrl)
         : isLightFill(layer.fill))) {
         ctx.drawImage(adaptBg, 0, 0, size, size);
-      } else if (layer.fill.type === 'solid') {
-        ctx.fillStyle = layer.fill.color ?? '#ffffff';
+      } else if (layer.fill.type === 'solid' || layer.fill.type === 'clear') {
+        ctx.fillStyle = layer.fill.type === 'solid' ? layer.fill.color ?? '#ffffff' : '#ffffff';
         ctx.fillRect(0, 0, size, size);
       } else if (layer.fill.type === 'gradient' && 'stops' in layer.fill) {
-        const grad = ctx.createLinearGradient(0, 0, 0, size);
-        layer.fill.stops.forEach((s) => grad.addColorStop(s.offset, s.color));
+        const grad = fillGradient(ctx, layer.fill, size);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
       }
       ctx.globalCompositeOperation = 'source-over';
     } catch { }
   } else {
-    ctx.clip(squirclePath(size));
+    ctx.clip(iconPath(size));
     if (adaptBg && isLightFill(layer.fill)) {
       ctx.drawImage(adaptBg, 0, 0, size, size);
     } else if (layer.fill.type === 'solid') {
       ctx.fillStyle = layer.fill.color ?? '#ffffff';
       ctx.fillRect(0, 0, size, size);
     } else if (layer.fill.type === 'gradient' && 'stops' in layer.fill) {
-      const grad = ctx.createLinearGradient(0, 0, 0, size);
-      layer.fill.stops.forEach((s) => grad.addColorStop(s.offset, s.color));
+      const grad = fillGradient(ctx, layer.fill, size);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
     }
@@ -718,7 +740,27 @@ function encodeClearContent(content: HTMLCanvasElement): HTMLCanvasElement {
 }
 
 // ── Mitigated Clear: flat gray chiclet, then lightening (VCM in R), darkening (− G) and highlights (VCM in B) ──
-function composeClear(c: CanvasRenderingContext2D, size: number, chicletLinear: number): void {
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return [f(0), f(8), f(4)];
+}
+
+/** Tinted: the Clear grey image recoloured with the tint, measured from the plate grey c (0) to white (1).
+ *  Dark: a near-black plate, glass in the tint, brightest parts towards white.
+ *  Light: a pale tint plate, glass towards white. (Exact Apple curves are not published; tuned by eye.) */
+function tintRamp(g: number, c: number, dark: boolean, tint: [number, number, number]): [number, number, number] {
+  const t = Math.min(1, Math.max(0, (g - c) / Math.max(0.001, 1 - c)));
+  const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] - v) * k) as [number, number, number];
+  if (dark) {
+    const plate = tint.map((v) => v * 0.1) as [number, number, number];
+    return t < 0.6 ? mix(plate, tint, t / 0.6) : mix(tint, [1, 1, 1], (t - 0.6) / 0.4 * 0.7);
+  }
+  const plate = mix([1, 1, 1], tint, 0.42);
+  return mix(plate, [1, 1, 1], Math.min(1, t * 1.3));
+}
+
+function composeClear(c: CanvasRenderingContext2D, size: number, chicletLinear: number, tint?: { dark: boolean; rgb: [number, number, number] }): void {
   const { canvas, ctx } = getScratchCanvas('clear-compose', size, size, true);
   ctx.drawImage(c.canvas, 0, 0);
   const img = ctx.getImageData(0, 0, size, size);
@@ -727,11 +769,18 @@ function composeClear(c: CanvasRenderingContext2D, size: number, chicletLinear: 
   const vcmGray = (y: number, k: Vcm) => Math.min(1, Math.max(0, k.black + (k.white - k.black) * y));
   const chiclet = chicletLinear <= 0.0031308 ? 12.92 * chicletLinear : 1.055 * chicletLinear ** (1 / 2.4) - 0.055;
   const lift = vcmGray(chiclet, lighteningVCM) - chiclet;
+  // Tint colour for each of 256 grey levels, built once per frame.
+  let lut: Uint8ClampedArray | null = null;
+  if (tint) {
+    lut = new Uint8ClampedArray(256 * 3);
+    for (let k = 0; k < 256; k++) { const [r, gg, b] = tintRamp(k / 255, chiclet, tint.dark, tint.rgb); lut[k * 3] = 255 * r; lut[k * 3 + 1] = 255 * gg; lut[k * 3 + 2] = 255 * b; }
+  }
   for (let i = 0; i < d.length; i += 4) {
     let g = chiclet + lightening * d[i] / 255 * lift;
     g = Math.max(0, g - darkening * (1 - d[i + 1] / 255));
     g += highlights * d[i + 2] / 255 * (vcmGray(g, highlightsVCM) - g);
-    d[i] = d[i + 1] = d[i + 2] = 255 * g;
+    if (lut) { const k = Math.round(Math.min(1, Math.max(0, g)) * 255) * 3; d[i] = lut[k]; d[i + 1] = lut[k + 1]; d[i + 2] = lut[k + 2]; }
+    else d[i] = d[i + 1] = d[i + 2] = 255 * g;
   }
   ctx.putImageData(img, 0, 0);
   c.globalCompositeOperation = 'copy';
@@ -751,12 +800,13 @@ async function renderLayerToCanvas(
   renderer: GlassRenderer | null,
   shadowOpacity: number,
   bgKey = '',
+  precomposed?: { canvas: HTMLCanvasElement; frame: Frame },
 ): Promise<{ canvas: HTMLCanvasElement; over: LayerOverdraw | null; shadow: LayerShadow | null } | null> {
   if (!layer.visible) return null;
 
-  const { canvas: contentCanvas, frame } = await buildContentCanvas(layer, size, adaptBg?.canvas ?? null);
+  const { canvas: contentCanvas, frame } = precomposed ?? await buildContentCanvas(layer, size, adaptBg?.canvas ?? null);
   const liquidGlass = layer.liquidGlass;
-  const colorMode = mode !== 'clear' && mode !== 'clearDark';
+  const colorMode = !isMono(mode);
 
   const { canvas: out, ctx: outCtx } = getScratchCanvas('layer-out', size);
 
@@ -783,7 +833,8 @@ async function renderLayerToCanvas(
     }
   }
   const placement = resolvePlacement(liquidGlass.specular, colorMode, iconBright);
-  const translucency = mapTranslucency(liquidGlass.translucency.value, liquidGlass.translucency.enabled);
+  // None fill keeps only the glass shape, so it is drawn fully see-through.
+  const translucency = layer.fill.type === 'clear' ? 1 : mapTranslucency(liquidGlass.translucency.value, liquidGlass.translucency.enabled);
 
   const shadow = layerShadow(layer, contentCanvas, frame, size, tintKey, translucency);
   const overdrawAlpha = shadow && layer.blendMode === 'normal' ? shadow.alpha * shadow.overdraw : 0;
@@ -859,6 +910,26 @@ function composite(dst: CanvasRenderingContext2D, src: HTMLCanvasElement, alpha:
   dst.restore();
 }
 
+function hashString(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(36);
+}
+
+/** Layers as watchOS draws them: watchOS changes applied, then everything scaled onto the 1088 canvas. */
+function forWatch(layers: Layer[]): Layer[] {
+  return layers.map((l) => {
+    const o = l.platforms?.watchOS;
+    const layout = o?.layout ?? l.layout;
+    return {
+      ...l,
+      visible: o?.visible ?? l.visible,
+      blobUrl: o?.blobUrl ?? l.blobUrl,
+      layout: l.type === 'group' ? layout : { x: layout.x * WATCH_SCALE, y: layout.y * WATCH_SCALE, scale: layout.scale * WATCH_SCALE },
+    };
+  });
+}
+
 let renderChain: Promise<void> = Promise.resolve();
 
 export function renderIconToCanvas(outputCanvas: HTMLCanvasElement, ctx: RenderContext, bare = false): Promise<void> {
@@ -873,8 +944,12 @@ async function renderIconToCanvasImpl(
   bare: boolean,
 ): Promise<void> {
   const { background, lightAngle, appearanceMode, size } = ctx;
-  const layers = forAppearance(ctx.layers, appearanceMode);
-  const isClear = appearanceMode === 'clear' || appearanceMode === 'clearDark';
+  const watch = ctx.platform === 'watchOS';
+  currentShape = watch ? 'circle' : 'squircle';
+  const layers = forAppearance(watch ? forWatch(ctx.layers) : ctx.layers, appearanceMode);
+  const isClear = isMono(appearanceMode);
+  const darkMono = appearanceMode === 'clearDark' || appearanceMode === 'tintedDark';
+  const tinted = appearanceMode === 'tinted' || appearanceMode === 'tintedDark';
 
   const renderer = getWebGLRenderer(size);
   if (renderer) setWebgl2Status('active');
@@ -890,7 +965,9 @@ async function renderIconToCanvasImpl(
     angle: 90,
   };
   const clearMaskBg: BackgroundConfig = { type: 'solid', color: '#00ff00' };
-  const bgEntry = getCachedBgCanvas(isClear ? clearMaskBg : appearanceMode === 'dark' ? darkBg : background, size);
+  const darkCustom = background.appearances?.dark;
+  const darkPlate: BackgroundConfig = darkCustom ? { type: 'gradient', bgType: 'custom', stops: darkCustom.stops, angle: 90 } : darkBg;
+  const bgEntry = getCachedBgCanvas(isClear ? clearMaskBg : appearanceMode === 'dark' ? darkPlate : background, size);
   const { canvas: glassBgCanvas, key: glassBgKey } = bgEntry;
   const iconBright = backgroundLuma(bgEntry) >= CHICLET_LUMINANCE.minBright;
   const lightBg = appearanceMode === 'dark' ? getCachedBgCanvas(background, size) : null;
@@ -918,7 +995,44 @@ async function renderIconToCanvasImpl(
 
       const { canvas: groupCanvas, ctx: gc } = getScratchCanvas('layer-group', size);
 
-      for (const child of children) {
+      // Icon Composer keeps Liquid Glass on the group; a layer only says whether it takes part (Effects).
+      const groupGlass = layer.liquidGlass;
+      const withGroupGlass = (child: Layer): Layer => ({ ...child, liquidGlass: { ...groupGlass, enabled: groupGlass.enabled && child.liquidGlass.enabled, mode: child.liquidGlass.mode } });
+      let members = children.map(withGroupGlass);
+
+      // Combined: the glass members are merged into one shape and lit once.
+      if (groupGlass.lighting === 'combined' && groupGlass.enabled) {
+        const glassy = members.filter((m) => m.liquidGlass.enabled);
+        if (glassy.length > 1) {
+          const { canvas: merged, ctx: mx } = getScratchCanvas('combined-content', size);
+          mx.clearRect(0, 0, size, size);
+          let x0 = size, y0 = size, x1 = 0, y1 = 0;
+          for (const m of glassy) {
+            const { canvas: content, frame: f } = await buildContentCanvas(m, size, adaptBg?.canvas ?? null);
+            mx.globalAlpha = m.opacity / 100;
+            mx.globalCompositeOperation = blendModeToCanvas(m.blendMode);
+            mx.drawImage(content, 0, 0);
+            x0 = Math.min(x0, f.x); y0 = Math.min(y0, f.y); x1 = Math.max(x1, f.x + f.w); y1 = Math.max(y1, f.y + f.h);
+          }
+          mx.globalAlpha = 1; mx.globalCompositeOperation = 'source-over';
+          const key = glassy.map((m) => `${m.id}:${m.blobUrl}:${JSON.stringify(m.layout)}:${JSON.stringify(m.fill)}:${m.opacity}`).join('|');
+          const shape: Layer = { ...layer, id: `${layer.id}:combined:${key.length}:${hashString(key)}`, type: 'layer', opacity: 100, blendMode: 'normal', fill: { type: 'none' }, layout: { x: 0, y: 0, scale: 100 }, liquidGlass: groupGlass, blobUrl: undefined };
+          const lc = await renderLayerToCanvas(shape, size, appearanceMode, adaptBg, lightAngle, iconBright, runningBg, scratch, renderer,
+            layer.opacity / 100, paintIndex++ === 0 ? glassBgKey : '', { canvas: merged, frame: { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) } });
+          if (lc) {
+            if (lc.shadow) {
+              const { canvas: shadow, alpha, x, y, w } = lc.shadow;
+              composite(c, shadow, alpha * (layer.opacity / 100), 'multiply', x, y, w, w);
+              composite(rbCtx, shadow, alpha * (layer.opacity / 100), 'multiply', x, y, w, w);
+            }
+            composite(gc, lc.canvas, 1, 'normal');
+            composite(rbCtx, lc.canvas, layer.opacity / 100, layer.blendMode);
+          }
+          members = members.filter((m) => !m.liquidGlass.enabled);
+        }
+      }
+
+      for (const child of members) {
         const childFeedBg = child.liquidGlass?.enabled ? runningBg : glassBgCanvas;
         const lc = await renderLayerToCanvas(
           child,
@@ -999,12 +1113,13 @@ async function renderIconToCanvasImpl(
     c.fillRect(0, 0, size, size);
   }
 
-  if (isClear) composeClear(c, size, appearanceMode === 'clear' ? MITIGATED.clearLight : MITIGATED.clearDark);
+  if (isClear) composeClear(c, size, darkMono ? MITIGATED.clearDark : MITIGATED.clearLight,
+    tinted ? { dark: darkMono, rgb: hslToRgb($tintHue.get(), $tintSat.get() / 100, 0.5) } : undefined);
 
   // ── Squircle mask, after the highlights so the subtractive pass sees opaque pixels ──
   if (!bare) {
     c.globalCompositeOperation = 'destination-in';
-    c.fill(squirclePath(size));
+    c.fill(iconPath(size));
     c.globalCompositeOperation = 'source-over';
   }
 
@@ -1039,18 +1154,18 @@ function drawChicletBand(ctx: CanvasRenderingContext2D, size: number, distance: 
   for (let j = 1; j <= rings; j++) {
     ctx.strokeStyle = `rgba(255,255,255,${(level(j) - level(j + 1)) / 255})`;
     ctx.lineWidth = 2 * j * h / rings;
-    ctx.stroke(squirclePath(size));
+    ctx.stroke(iconPath(size));
   }
 }
 
 type ChicletHighlight = { distance: number; spreadDeg: number; bias: number; angleFromKey: number; opacity: number; dark: boolean };
 type ChicletHighlightCanvases = { light: HTMLCanvasElement; dark: HTMLCanvasElement };
 
-const chicletHighlights = new Map<readonly ChicletHighlight[], ChicletHighlightCanvases>();
+const chicletHighlightsByShape = { squircle: new Map<readonly ChicletHighlight[], ChicletHighlightCanvases>(), circle: new Map<readonly ChicletHighlight[], ChicletHighlightCanvases>() };
 
 // ── Chiclet highlights of a set: band × conic falloff around the light, built once and scaled to the render size ──
 function getChicletHighlights(set: readonly ChicletHighlight[], lightColor: string): ChicletHighlightCanvases {
-  const cached = chicletHighlights.get(set);
+  const cached = chicletHighlightsByShape[currentShape].get(set);
   if (cached) return cached;
   const size = CHICLET_BUILD_SIZE;
   const target = () => {
@@ -1093,13 +1208,14 @@ function getChicletHighlights(set: readonly ChicletHighlight[], lightColor: stri
   lc.fillStyle = lightColor;
   lc.fillRect(0, 0, size, size);
   const entry = { light, dark };
-  chicletHighlights.set(set, entry);
+  chicletHighlightsByShape[currentShape].set(set, entry);
   return entry;
 }
 
-let featherMask: HTMLCanvasElement | null = null;
+const featherMasks: Record<'squircle' | 'circle', HTMLCanvasElement | null> = { squircle: null, circle: null };
 
 function getFeatherMask(size: number): HTMLCanvasElement {
+  const featherMask = featherMasks[currentShape];
   if (featherMask?.width === size) return featherMask;
   const outside = document.createElement('canvas');
   outside.width = outside.height = size;
@@ -1107,7 +1223,7 @@ function getFeatherMask(size: number): HTMLCanvasElement {
   oc.fillStyle = '#000000';
   oc.fillRect(0, 0, size, size);
   oc.globalCompositeOperation = 'destination-out';
-  oc.fill(squirclePath(size));
+  oc.fill(iconPath(size));
 
   const featherPx = 1.2;
   const mask = featherMask ?? document.createElement('canvas');
@@ -1115,7 +1231,7 @@ function getFeatherMask(size: number): HTMLCanvasElement {
   const mc = mask.getContext('2d')!;
   mc.filter = `blur(${featherPx}px)`;
   mc.drawImage(outside, 0, 0);
-  featherMask = mask;
+  featherMasks[currentShape] = mask;
   return mask;
 }
 
@@ -1180,7 +1296,7 @@ export async function exportIcon(
   }
 }
 
-const RENDITION_NAMES: Record<AppearanceMode, string> = { default: 'Default', dark: 'Dark', clear: 'ClearLight', clearDark: 'ClearDark' };
+const RENDITION_NAMES: Record<AppearanceMode, string> = { tinted: 'TintedLight', tintedDark: 'TintedDark', default: 'Default', dark: 'Dark', clear: 'ClearLight', clearDark: 'ClearDark' };
 const ZIP_SIZES = [4096, 2048, 1024, 512, 256];
 
 export async function exportZip(

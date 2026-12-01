@@ -17,7 +17,9 @@ export type BlendMode =
   | 'luminosity'
   | 'plus-lighter';
 
-export type AppearanceMode = 'default' | 'dark' | 'clear' | 'clearDark';
+export type AppearanceMode = 'default' | 'dark' | 'clear' | 'clearDark' | 'tinted' | 'tintedDark';
+/** Icon Composer's three appearances. Mono covers Clear Light, Clear Dark, Tinted Light and Tinted Dark. */
+export type AppearanceBucket = 'dark' | 'mono';
 
 export interface ColorStop {
   offset: number; // 0-1
@@ -25,9 +27,10 @@ export interface ColorStop {
 }
 
 export type FillConfig =
-  | { type: 'none' }
+  | { type: 'none' }   // Automatic: the artwork's own colours
+  | { type: 'clear' }  // None: no colour, only the glass shape (inferred from Icon Composer's None)
   | { type: 'solid'; color: string }
-  | { type: 'gradient'; stops: ColorStop[]; angle: number };
+  | { type: 'gradient'; stops: ColorStop[]; angle: number; from?: [number, number]; to?: [number, number] };
 
 export interface LayerEffects {
   domeIntensity: number;       // 0-100
@@ -58,6 +61,8 @@ export interface LayerEffects {
 export interface LiquidGlassConfig {
   enabled: boolean;
   mode: 'individual' | 'all';
+  /** Groups only (Icon Composer "Mode"): light each layer separately, or the whole group as one glass shape. */
+  lighting?: 'individual' | 'combined';
   specular: boolean | 'inside' | 'outside'; // true = automatic
   blur: { enabled: boolean; value: number };
   translucency: { enabled: boolean; value: number };
@@ -99,7 +104,17 @@ export interface Layer {
   liquidGlass: LiquidGlassConfig;
   layout: LayerLayout;
   /** Per-appearance changes (Icon Composer's specializations). Default is the base layer itself. */
-  appearances?: Partial<Record<Exclude<AppearanceMode, 'default'>, AppearanceOverride>>;
+  appearances?: Partial<Record<AppearanceBucket, AppearanceOverride>>;
+  /** Per-platform changes (Icon Composer varies Composition by platform). iOS and macOS use the base layer. */
+  platforms?: { watchOS?: PlatformOverride };
+}
+
+export type Platform = 'ios' | 'watchOS';
+export interface PlatformOverride {
+  visible?: boolean;
+  layout?: LayerLayout;
+  blobUrl?: string;
+  sourceFile?: string;
 }
 
 export type BackgroundPreset = 'warm' | 'cool' | 'forest' | 'ocean' | 'sunset' | 'mono';
@@ -112,6 +127,8 @@ export interface BackgroundConfig {
   color?: string;
   colors?: [string, string]; // gradient start/end
   angle?: number;
+  /** Background fill for Dark and Mono (Icon Composer fill-specializations). Unset = system background. */
+  appearances?: Partial<Record<AppearanceBucket, { stops: ColorStop[] }>>;
   hue?: number;        // 0–360
   tint?: number;       // 0–100, 0 = vibrant, 100 = very pale
   brightness?: number; // 0–100, 0 = black, 100 = full brightness (default 100)
@@ -119,6 +136,7 @@ export interface BackgroundConfig {
 
 export interface AppearanceOverride {
   opacity?: number;
+  blendMode?: BlendMode;
   fill?: FillConfig;
   liquidGlass?: Partial<LiquidGlassConfig>;
   visible?: boolean;
@@ -144,6 +162,7 @@ export interface UIState {
 }
 
 export interface RenderContext {
+  platform?: Platform;
   layers: Layer[];
   background: BackgroundConfig;
   lightAngle: number;

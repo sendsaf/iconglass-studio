@@ -160,12 +160,12 @@ function glassToIcon(lg: LiquidGlassConfig): Json {
       depth: round(clamp(((fx.bevel / 100) * CANVAS_POINTS - REFRACTION_HEIGHT_MIN) / REFRACTION_HEIGHT_RANGE, 0, 1)),
     },
     shadow: {
-      kind: lg.shadow.enabled ? 'neutral' : 'none',
+      kind: !lg.shadow.enabled ? 'none' : lg.shadow.type === 'chromatic' ? 'layer-color' : 'neutral',
       opacity: round(lg.shadow.value / 100),
     },
     translucency: { enabled: lg.translucency.enabled, value: round(lg.translucency.value / 100) },
     specular: lg.specular,
-    lighting: 'individual',
+    lighting: lg.lighting === 'combined' ? 'combined' : 'individual',
   };
 }
 
@@ -186,9 +186,10 @@ function glassFromIcon(base: LiquidGlassConfig, group: Json, enabled: boolean, w
     lg.shadow = {
       enabled: shadow.kind !== 'none',
       value: shadowPct(num(shadow.opacity, base.shadow.value / 100)),
-      type: 'neutral',
+      type: shadow.kind === 'layer-color' ? 'chromatic' : 'neutral',
     };
   }
+  if (group.lighting === 'combined' || group.lighting === 'individual') lg.lighting = group.lighting;
   if (typeof refractivity === 'boolean' || isRecord(refractivity)) {
     const r: Json = isRecord(refractivity) ? refractivity : { enabled: refractivity, strength: 0.5, depth: 0 };
     const fx: Partial<LayerEffects> = { ...lg.effects };
@@ -353,8 +354,7 @@ export async function exportIconDocument(name: string, layers: Layer[], backgrou
     if (all.some((l) => l.type === 'group')) warnings.add('nested groups are not supported and were skipped');
     if (all.some((l) => l.type === 'layer' && !l.blobUrl)) warnings.add('layers without an image were skipped');
     if (!members.length) continue;
-    const source = members.find((l) => l.liquidGlass.enabled) ?? members[0] ?? root;
-    groups.push(await groupToIcon(root, members, source.liquidGlass, root.name));
+    groups.push(await groupToIcon(root, members, root.liquidGlass, root.name));
   }
 
   const features = groups.some((g) => isRecord(g.refractivity) && g.refractivity.enabled) ? ['refractivity'] : [];
@@ -434,6 +434,7 @@ export async function importIconDocument(file: Blob, fileName: string): Promise<
       group.visible = g.hidden !== true;
       group.opacity = pct(num(g.opacity, 1));
       group.blendMode = groupBlend;
+      group.liquidGlass = glassFromIcon(group.liquidGlass, g, true, warnings);
       layers.push(group);
       parentId = group.id;
     }

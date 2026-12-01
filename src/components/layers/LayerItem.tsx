@@ -32,7 +32,7 @@ interface LayerItemProps {
 
 function thumbFill(url: string, fill: Exclude<FillConfig, { type: 'none' }>): CSSProperties {
   const mask = `url("${url}") center / contain no-repeat`;
-  const background = fill.type === 'solid'
+  const background = fill.type === 'clear' ? 'rgba(127,127,127,0.25)' : fill.type === 'solid'
     ? fill.color
     : `linear-gradient(to bottom, ${fill.stops.map((s) => `${s.color} ${s.offset * 100}%`).join(', ')})`;
   return { background, mask, WebkitMask: mask };

@@ -1,195 +1,121 @@
 import { useStore } from '@nanostores/react';
-import { CaretDown, SlidersHorizontal, Drop, Sparkle, DotsNine, Waves, Rectangle, SelectionBackground } from '@phosphor-icons/react';
-import { Section, Row, Field } from '../ui/Rows';
-import { $layers, updateLayerLiquidGlass, updateAllLayersLiquidGlass } from '../../store/iconStore';
-import { $selectedLayerId, $showAdvancedGlass } from '../../store/uiStore';
+import { CaretDown, SlidersHorizontal, Drop, Sparkle, DotsNine, Waves, Rectangle, SelectionBackground, Stack } from '@phosphor-icons/react';
+import { $layers, setLayerValue } from '../../store/iconStore';
+import { $showAdvancedGlass } from '../../store/uiStore';
 import { DEFAULT_EFFECTS } from '../../engine/IconRenderer';
 import { MATERIAL } from '../../engine/glassContract';
-import type { LayerEffects } from '../../types/index';
+import type { Layer, LayerEffects, LiquidGlassConfig } from '../../types/index';
 import { Toggle } from '../ui/Toggle';
 import { Slider } from '../ui/Slider';
 import { Select } from '../ui/Select';
 import { RefractionPad } from './RefractionPad';
+import { Section, Setting, MathField } from './Settings';
 
 type Adjustment = { enabled: boolean; value: number };
-
-const SPECULAR_OPTIONS = [
+type Shadow = LiquidGlassConfig['shadow'];
+const SPECULAR = [
   { value: 'off', label: 'Off' },
   { value: 'automatic', label: 'Automatic' },
   { value: 'inside', label: 'Inside' },
   { value: 'outside', label: 'Outside' },
 ];
-
-type EffectControl = { key: keyof LayerEffects; label: string };
-const EFFECT_GROUPS: { title: string; description: string; controls: EffectControl[] }[] = [
-  { title: 'Highlights', description: 'Light and dark edges along the glass.', controls: [
-    { key: 'keyHighlight', label: 'Top' },
-    { key: 'fillHighlight', label: 'Bottom' },
-    { key: 'darklight', label: 'Edge definition' },
-  ] },
-  { title: 'Surface', description: 'Softness within the glass.', controls: [
-    { key: 'frostiness', label: 'Frostiness' },
-  ] },
-];
-const ADVANCED_RESET: Partial<LayerEffects> = { keyHighlight: 100, fillHighlight: 100, darklight: 100, frostiness: 0 };
-
 const toHeight = (bevel: number) => Math.round(Math.min(100, Math.max(0, (bevel * 1024 / 100 - MATERIAL.heightMin) / MATERIAL.heightRange * 100)) * 10) / 10;
 const toBevel = (height: number) => (MATERIAL.heightMin + MATERIAL.heightRange * height / 100) / 1024 * 100;
 
-function AdjustmentRow({ label, adjustment, onChange, max = 100 }: { label: string; adjustment: Adjustment; onChange: (a: Adjustment) => void; max?: number }) {
-  return (
-    <div className="glass-setting-row">
-      <div className="flex items-center justify-between gap-3 min-h-8">
-        <span className="text-xs text-[var(--ink)]">{label}</span>
-        <Toggle ariaLabel={label} checked={adjustment.enabled} onChange={(v) => onChange({ ...adjustment, enabled: v })} />
-      </div>
-      {adjustment.enabled && (
-        <Slider ariaLabel={label} layout="stacked" value={adjustment.value} onChange={(v) => onChange({ ...adjustment, value: v })} min={0} max={max} />
-      )}
-    </div>
-  );
-}
+const SwitchAmount = ({ label, v, set, off, max = 100 }: { label: string; v: Adjustment; set: (a: Adjustment) => void; off: boolean; max?: number }) => (
+  <>
+    <Toggle ariaLabel={label} checked={v.enabled} disabled={off} onChange={(e) => set({ ...v, enabled: e })} />
+    <MathField ariaLabel={`${label} amount`} value={v.value} onChange={(x) => set({ ...v, value: x, enabled: true })} min={0} max={max} unit="%" disabled={off || !v.enabled} />
+  </>
+);
 
-export function LiquidGlassSection() {
-  const selectedId = useStore($selectedLayerId);
-  const layers = useStore($layers);
+/**
+ * Icon Composer keeps Liquid Glass on the group: Mode, Specular, Blur, Refraction, Translucency and Shadow.
+ * A layer inside a group has only the Effects switch. A layer at the top level stands in for its own group.
+ */
+export function LiquidGlassSection({ layer }: { layer: Layer }) {
   const showAdvanced = useStore($showAdvancedGlass);
-  const layer = layers.find((l) => l.id === selectedId);
+  useStore($layers);
+  const inGroup = layer.type === 'layer' && layer.parentId !== null;
+  const isGroup = layer.type === 'group';
+  const glass = layer.liquidGlass;
+  const fx = { ...DEFAULT_EFFECTS, ...glass.effects };
 
-  if (!layer) return null;
-
-  const lg = layer.liquidGlass;
-  const fx = { ...DEFAULT_EFFECTS, ...lg.effects };
-  const update = (partial: Parameters<typeof updateLayerLiquidGlass>[1]) =>
-    lg.mode === 'all'
-      ? updateAllLayersLiquidGlass(partial)
-      : updateLayerLiquidGlass(layer.id, partial);
-  const setEffect = (key: keyof LayerEffects, value: number) => update({ effects: { [key]: value } });
-  const refractionOn = lg.refraction?.enabled !== false;
-  const targets = lg.mode === 'all' ? layers : [layer];
-  const canReset = targets.some(({ liquidGlass: glass }) => {
-    const effects = { ...DEFAULT_EFFECTS, ...glass.effects };
-    return (glass.aberration ?? 0) !== 0 || (glass.specularIntensity ?? 100) !== 100 ||
-      Object.entries(ADVANCED_RESET).some(([key, value]) => effects[key as keyof LayerEffects] !== value);
-  });
-
-  const shadowKind = !lg.shadow.enabled ? 'off' : (lg.shadow.type ?? 'neutral');
-  const toggleField = (label: string, adj: Adjustment, onChange: (a: Adjustment) => void, max = 100) => (
-    <>
-      <Toggle ariaLabel={label} checked={adj.enabled} onChange={(v) => onChange({ ...adj, enabled: v })} />
-      <Field ariaLabel={`${label} amount`} value={adj.value} onChange={(v) => onChange({ ...adj, value: v, enabled: true })} min={0} max={max} unit="%" disabled={!adj.enabled} />
-    </>
-  );
+  const paths: string[][] = inGroup ? [['liquidGlass', 'enabled']] : [
+    ...(isGroup ? [] : [['liquidGlass', 'enabled']]), ...(isGroup ? [['liquidGlass', 'lighting']] : []),
+    ['liquidGlass', 'specular'], ['liquidGlass', 'blur'], ['liquidGlass', 'refraction'], ['liquidGlass', 'effects'], ['liquidGlass', 'translucency'], ['liquidGlass', 'shadow'],
+  ];
 
   return (
     <>
-      <Section
-        title="Liquid Glass"
-        scope={
-          <Select ariaLabel="Apply glass changes to" value={lg.mode} onChange={(v) => update({ mode: v as 'individual' | 'all' })}
-            options={[{ value: 'individual', label: 'This Layer' }, { value: 'all', label: 'All Layers' }]} className="ic-select ic-scope-select" />
-        }
-      >
-        <Row icon={Drop} label="Liquid Glass">
-          <Toggle ariaLabel="Liquid Glass" checked={lg.enabled} onChange={(v) => update({ enabled: v })} />
-        </Row>
-        {lg.enabled && (
+      <Section title="Liquid Glass" layer={layer} axis="appearance" paths={paths}>
+        {!isGroup && (
+          <Setting<boolean> icon={Drop} label="Effects" path={['liquidGlass', 'enabled']}
+            render={(v, set, off) => <Toggle ariaLabel="Liquid Glass effects" checked={v} disabled={off} onChange={set} />} />
+        )}
+        {inGroup && <p className="ic-row-note">Glass settings live on the group. Select the group to change them.</p>}
+        {!inGroup && (
           <>
-            <Row icon={Sparkle} label="Specular">
-              <Select ariaLabel="Specular" className="ic-select"
-                value={lg.specular === false ? 'off' : lg.specular === true ? 'automatic' : lg.specular}
-                options={SPECULAR_OPTIONS}
-                onChange={(v) => update({ specular: v === 'off' ? false : v === 'automatic' ? true : v as 'inside' | 'outside' })} />
-            </Row>
-            <Row icon={DotsNine} label="Blur">{toggleField('Blur', lg.blur, (a) => update({ blur: a }))}</Row>
-            <Row icon={Waves} label="Refraction">
-              <Toggle ariaLabel="Refraction" checked={refractionOn} onChange={(v) => update({ refraction: { enabled: v } })} />
-            </Row>
-            <div className="ic-row ic-row-pad">
-              <RefractionPad
-                strength={fx.refraction}
-                height={toHeight(fx.bevel)}
-                dimmed={!refractionOn}
-                onChange={({ strength, height }) => {
-                  const effects: Partial<LayerEffects> = {};
-                  if (strength !== undefined) effects.refraction = strength;
-                  if (height !== undefined) effects.bevel = toBevel(height);
-                  update({ refraction: { enabled: true }, effects });
-                }}
-              />
-            </div>
-            <Row icon={Rectangle} label="Translucency">{toggleField('Translucency', lg.translucency, (a) => update({ translucency: a }))}</Row>
-            <Row icon={SelectionBackground} label="Shadow">
-              <Select ariaLabel="Shadow" className="ic-select" value={shadowKind}
-                options={[{ value: 'off', label: 'Off' }, { value: 'neutral', label: 'Neutral' }, { value: 'chromatic', label: 'Chromatic' }]}
-                onChange={(v) => update({ shadow: v === 'off' ? { ...lg.shadow, enabled: false } : { ...lg.shadow, enabled: true, type: v as 'neutral' | 'chromatic' } })} />
-              <Field ariaLabel="Shadow amount" value={lg.shadow.value} onChange={(v) => update({ shadow: { ...lg.shadow, value: v, enabled: true } })} min={0} max={200} unit="%" disabled={!lg.shadow.enabled} />
-            </Row>
+            {isGroup && (
+              <Setting<string> icon={Stack} label="Mode" path={['liquidGlass', 'lighting']} fallback="individual"
+                render={(v, set, off) => <Select ariaLabel="Mode" className="ic-select" value={v} disabled={off} onChange={set}
+                  options={[{ value: 'individual', label: 'Individual' }, { value: 'combined', label: 'Combined' }]} />} />
+            )}
+            <Setting<boolean | 'inside' | 'outside'> icon={Sparkle} label="Specular" path={['liquidGlass', 'specular']}
+              render={(v, set, off) => <Select ariaLabel="Specular" className="ic-select" disabled={off}
+                value={v === false ? 'off' : v === true ? 'automatic' : v} options={SPECULAR}
+                onChange={(x) => set(x === 'off' ? false : x === 'automatic' ? true : (x as 'inside' | 'outside'))} />} />
+            <Setting<Adjustment> icon={DotsNine} label="Blur" path={['liquidGlass', 'blur']}
+              render={(v, set, off) => <SwitchAmount label="Blur" v={v} set={set} off={off} />} />
+            <Setting<{ enabled: boolean }> icon={Waves} label="Refraction" path={['liquidGlass', 'refraction']} fallback={{ enabled: false }}
+              render={(v, set, off) => <Toggle ariaLabel="Refraction" checked={v?.enabled !== false} disabled={off} onChange={(e) => set({ enabled: e })} />} />
+            <Setting<Partial<LayerEffects>> label="" path={['liquidGlass', 'effects']} fallback={{}} tall
+              render={(v, set, off, write) => {
+                const e = { ...DEFAULT_EFFECTS, ...v };
+                return (
+                  <span className="ic-pad-wrap">
+                    <RefractionPad strength={e.refraction} height={toHeight(e.bevel)} dimmed={off || glass.refraction?.enabled === false}
+                      onChange={({ strength, height }) => {
+                        const next: Partial<LayerEffects> = { ...v };
+                        if (strength !== undefined) next.refraction = strength;
+                        if (height !== undefined) next.bevel = toBevel(height);
+                        set(next);
+                        write(['liquidGlass', 'refraction'], { enabled: true });
+                      }} />
+                  </span>
+                );
+              }} />
+            <Setting<Adjustment> icon={Rectangle} label="Translucency" path={['liquidGlass', 'translucency']}
+              render={(v, set, off) => <SwitchAmount label="Translucency" v={v} set={set} off={off} />} />
+            <Setting<Shadow> icon={SelectionBackground} label="Shadow" path={['liquidGlass', 'shadow']}
+              render={(v, set, off) => (
+                <>
+                  <Select ariaLabel="Shadow" className="ic-select" disabled={off} value={!v.enabled ? 'off' : v.type ?? 'neutral'}
+                    options={[{ value: 'off', label: 'Off' }, { value: 'neutral', label: 'Neutral' }, { value: 'chromatic', label: 'Chromatic' }]}
+                    onChange={(x) => set(x === 'off' ? { ...v, enabled: false } : { ...v, enabled: true, type: x as 'neutral' | 'chromatic' })} />
+                  <MathField ariaLabel="Shadow amount" value={v.value} onChange={(x) => set({ ...v, value: x, enabled: true })} min={0} max={200} unit="%" disabled={off || !v.enabled} />
+                </>
+              )} />
           </>
         )}
       </Section>
 
-      {lg.enabled && (
+      {!inGroup && glass.enabled && (
         <div className="glass-settings ic-advanced">
           <div className="glass-advanced-header">
-            <button
-              type="button"
-              onClick={() => $showAdvancedGlass.set(!showAdvanced)}
-              aria-expanded={showAdvanced}
-              aria-controls="advanced-glass-controls"
-              className="flex flex-1 items-center gap-2 min-h-9 text-xs font-semibold text-[var(--ink)]"
-            >
-              <SlidersHorizontal size={16} className="text-[#64a8ff]" aria-hidden="true" />
-              Advanced
-              <CaretDown size={10} weight="bold" aria-hidden="true" className={`ml-auto text-[var(--ink-2)] ${showAdvanced ? '' : '-rotate-90'}`} />
+            <button type="button" onClick={() => $showAdvancedGlass.set(!showAdvanced)} aria-expanded={showAdvanced}
+              className="flex flex-1 items-center gap-2 min-h-9 text-xs font-semibold">
+              <SlidersHorizontal size={16} className="text-[var(--accent)]" aria-hidden="true" />
+              Advanced (Iconglass extra)
+              <CaretDown size={10} weight="bold" aria-hidden="true" className={`ml-auto ${showAdvanced ? '' : '-rotate-90'}`} />
             </button>
-            {showAdvanced && (
-              <button
-                type="button"
-                onClick={() => update({ effects: ADVANCED_RESET, aberration: 0, specularIntensity: 100 })}
-                disabled={!canReset}
-                aria-label="Reset advanced glass settings"
-                title="Reset advanced settings"
-                className="glass-reset"
-              >
-                Reset
-              </button>
-            )}
           </div>
-
           {showAdvanced && (
-            <div id="advanced-glass-controls" className="space-y-2">
-              <details className="glass-setting-group" open>
-                <summary className="glass-group-summary">Lens<CaretDown size={11} aria-hidden="true" /></summary>
-                <div className="glass-group-controls">
-                  <p className="glass-setting-caption">Color split where the glass bends the layers below.</p>
-                  <Slider layout="stacked" label="Dispersion" disabled={!refractionOn} value={lg.aberration ?? 0} onChange={(v) => update({ aberration: v })} min={0} max={100} />
-                </div>
-              </details>
-
-              {EFFECT_GROUPS.map((group) => (
-                <details key={group.title} className="glass-setting-group">
-                  <summary className="glass-group-summary">{group.title}<CaretDown size={11} aria-hidden="true" /></summary>
-                  <div className="glass-group-controls">
-                    <p className="glass-setting-caption">{group.description}</p>
-                    {group.title === 'Highlights' && (
-                      <Slider layout="stacked" label="Light intensity" disabled={!lg.specular} value={lg.specularIntensity ?? 100} onChange={(v) => update({ specularIntensity: v })} />
-                    )}
-                    {group.controls.map((c) => (
-                      <Slider
-                        key={c.key}
-                        layout="stacked"
-                        label={c.label}
-                        ariaLabel={`${group.title}: ${c.label}`}
-                        disabled={group.title === 'Highlights' && !lg.specular}
-                        value={fx[c.key]}
-                        onChange={(v) => setEffect(c.key, v)}
-                        min={0}
-                        max={100}
-                      />
-                    ))}
-                  </div>
-                </details>
+            <div className="space-y-2 pt-1">
+              <Slider layout="stacked" label="Dispersion" value={glass.aberration ?? 0} onChange={(v) => setLayerValue(layer.id, ['liquidGlass', 'aberration'], v)} min={0} max={100} />
+              <Slider layout="stacked" label="Light intensity" value={glass.specularIntensity ?? 100} onChange={(v) => setLayerValue(layer.id, ['liquidGlass', 'specularIntensity'], v)} min={0} max={100} />
+              {([['keyHighlight', 'Top highlight'], ['fillHighlight', 'Bottom highlight'], ['darklight', 'Edge definition'], ['frostiness', 'Frostiness']] as const).map(([k, l]) => (
+                <Slider key={k} layout="stacked" label={l} value={fx[k]} onChange={(v) => setLayerValue(layer.id, ['liquidGlass', 'effects', k], v)} min={0} max={100} />
               ))}
             </div>
           )}

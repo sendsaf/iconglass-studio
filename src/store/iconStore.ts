@@ -9,6 +9,7 @@ import type {
   FillConfig,
   IconDocument,
   AppearanceOverride,
+  AppearanceBucket,
 } from '../types/index';
 
 function generateId(): string {
@@ -186,13 +187,44 @@ export function updateAllLayersLiquidGlass(updates: Partial<LiquidGlassConfig>) 
 }
 
 /** Change one layer for one appearance only. Pass null to drop that appearance's changes. */
-export function updateLayerAppearance(id: string, mode: Exclude<AppearanceMode, 'default'>, patch: AppearanceOverride | null) {
+export function updateLayerAppearance(id: string, mode: AppearanceBucket, patch: AppearanceOverride | null) {
   const layer = $layers.get().find((l) => l.id === id);
   if (!layer) return;
   const appearances = { ...(layer.appearances ?? {}) };
   if (patch === null) delete appearances[mode];
   else appearances[mode] = { ...(appearances[mode] ?? {}), ...patch };
   updateLayer(id, { appearances: Object.keys(appearances).length ? appearances : undefined });
+}
+
+// ── Variants (Icon Composer "Vary for …") ──
+export type VariantKey = AppearanceBucket | 'watchOS';
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+function setPath(o: Obj, path: string[], value: unknown): Obj {
+  const [k, ...rest] = path;
+  const next = { ...o };
+  if (!rest.length) { if (value === undefined) delete next[k]; else next[k] = value; return next; }
+  const child = setPath(isObj(o[k]) ? (o[k] as Obj) : {}, rest, value);
+  if (Object.keys(child).length) next[k] = child; else delete next[k];
+  return next;
+}
+export const getPath = (o: unknown, path: string[]): unknown => path.reduce<unknown>((v, k) => (isObj(v) ? v[k] : undefined), o);
+
+/** Set a value on the layer itself (the value every variant uses unless it varies). */
+export function setLayerValue(id: string, path: string[], value: unknown) {
+  const layer = $layers.get().find((l) => l.id === id);
+  if (!layer) return;
+  updateLayer(id, setPath(layer as unknown as Obj, path, value) as Partial<Layer>);
+}
+
+/** Set (or with undefined, remove) one variant's value: Dark or Mono for appearances, watchOS for platforms. */
+export function setLayerVariant(id: string, variant: VariantKey, path: string[], value: unknown) {
+  const layer = $layers.get().find((l) => l.id === id);
+  if (!layer) return;
+  const field = variant === 'watchOS' ? 'platforms' : 'appearances';
+  const all = (layer[field] ?? {}) as Obj;
+  const next = setPath(all, [variant, ...path], value);
+  updateLayer(id, { [field]: Object.keys(next).length ? next : undefined } as Partial<Layer>);
 }
 
 export function updateLayerFill(id: string, fill: FillConfig) {

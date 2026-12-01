@@ -25,6 +25,15 @@ export const CANVAS_SELECTION_ID = '__canvas__';
 export const $selectedLayerId = atom<string | null>(null);
 export const $hoveredLayerId = atom<string | null>(null);
 export const $appearanceMode = atom<AppearanceMode>('default');
+/** Mono preview options (Icon Composer: Mono > Options). Preview only; not saved in the icon. */
+export const $platform = atom<import('../types/index').Platform>('ios');
+/** Which platforms the document supports (Document inspector). */
+export const $platforms = atom<{ ios: 'both' | 'ios' | 'macos'; watchOS: boolean }>({ ios: 'both', watchOS: true });
+export const $monoDark = atom<boolean>(false);
+export const $monoTinted = atom<boolean>(false);
+export const $tintHue = atom<number>(212);
+export const $tintSat = atom<number>(80);
+export const monoModeFor = (dark: boolean, tinted: boolean): AppearanceMode => tinted ? (dark ? 'tintedDark' : 'tinted') : (dark ? 'clearDark' : 'clear');
 export const $lightAngle = atom<number>(90);
 export const $zoom = atom<number>(100);
 export const $inspectorTab = atom<'brush' | 'document'>('brush');

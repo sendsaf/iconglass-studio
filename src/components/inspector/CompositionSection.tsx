@@ -1,41 +1,49 @@
-import { useStore } from '@nanostores/react';
+import { useRef } from 'react';
 import { Eye, ImageSquare, ArrowsOutCardinal } from '@phosphor-icons/react';
-import { $layers, updateLayer } from '../../store/iconStore';
-import { $selectedLayerId } from '../../store/uiStore';
+import type { Layer, LayerLayout } from '../../types/index';
 import { Toggle } from '../ui/Toggle';
-import { Section, Row, Field } from '../ui/Rows';
+import { Select } from '../ui/Select';
+import { Section, Setting, MathField } from './Settings';
 
-// Composition, as in Icon Composer: Visible, the artwork file, then Layout (x and y in points, scale in percent).
-export function CompositionSection() {
-  const selectedId = useStore($selectedLayerId);
-  const layers = useStore($layers);
-  const layer = layers.find((l) => l.id === selectedId);
-  if (!layer) return null;
+// Composition varies by platform (iOS·macOS or watchOS): Visible, Image (with Replace…), Layout.
+// Layout x and y are stored in % of the icon and shown in points on the 1024 pt canvas.
+const PT = 1024 / 100;
 
-  const { layout, visible } = layer;
-  const isGroup = layer.type === 'group';
-  const setLayout = (patch: Partial<typeof layout>) => updateLayer(layer.id, { layout: { ...layout, ...patch } });
-
+function ImageControl({ value, onChange, disabled, name }: { value: string | undefined; onChange: (v: { url: string; name: string }) => void; disabled: boolean; name: string }) {
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <Section title="Composition" scope="All">
-      <Row icon={Eye} label="Visible">
-        <Toggle ariaLabel="Layer visibility" checked={visible} onChange={(v) => updateLayer(layer.id, { visible: v })} />
-      </Row>
+    <>
+      <Select ariaLabel="Image" className="ic-select ic-image-select" disabled={disabled} value="current"
+        options={[{ value: 'current', label: name || 'None' }, { value: 'replace', label: 'Replace…' }]}
+        onChange={(v) => { if (v === 'replace') input.current?.click(); }} />
+      <input ref={input} type="file" accept="image/svg+xml,image/png,image/jpeg" hidden
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onChange({ url: URL.createObjectURL(f), name: f.name }); void value; }} />
+    </>
+  );
+}
+
+export function CompositionSection({ layer }: { layer: Layer }) {
+  const isGroup = layer.type === 'group';
+  return (
+    <Section title="Composition" layer={layer} axis="platform" paths={[['visible'], ['layout'], ...(isGroup ? [] : [['blobUrl']])]}>
+      <Setting<boolean> icon={Eye} label="Visible" path={['visible']}
+        render={(v, set, off) => <Toggle ariaLabel="Visible" checked={v} disabled={off} onChange={set} />} />
       {!isGroup && (
-        <>
-          <Row icon={ImageSquare} label="Image">
-            <span className="ic-file" title={layer.sourceFile}>{layer.sourceFile ?? layer.name}</span>
-          </Row>
-          <Row icon={ArrowsOutCardinal} label="Layout" tall>
-            <span className="ic-layout-grid">
-              <Field ariaLabel="Position X" prefix="x" value={Math.round(layout.x * 10) / 10} onChange={(v) => setLayout({ x: v })} min={-512} max={512} step={0.1} unit="pt" />
-              <Field ariaLabel="Position Y" prefix="y" value={Math.round(layout.y * 10) / 10} onChange={(v) => setLayout({ y: v })} min={-512} max={512} step={0.1} unit="pt" />
-              <span />
-              <Field ariaLabel="Scale" prefix="⤢" value={layout.scale} onChange={(v) => setLayout({ scale: v })} min={1} max={400} unit="%" />
-            </span>
-          </Row>
-        </>
+        <Setting<string | undefined> icon={ImageSquare} label="Image" path={['blobUrl']}
+          render={(v, set, off, write) => (
+            <ImageControl value={v} disabled={off} name={v === layer.blobUrl ? layer.sourceFile ?? layer.name : 'Replaced image'}
+              onChange={({ url, name }) => { set(url); write(['sourceFile'], name); }} />
+          )} />
       )}
+      <Setting<LayerLayout> icon={ArrowsOutCardinal} label="Layout" path={['layout']} tall
+        render={(v, set, off) => (
+          <span className="ic-layout-grid">
+            <MathField ariaLabel="Position x" prefix="x" value={v.x} scale={PT} onChange={(x) => set({ ...v, x })} min={-100} max={100} unit="pt" disabled={off} />
+            <MathField ariaLabel="Position y" prefix="y" value={v.y} scale={PT} onChange={(y) => set({ ...v, y })} min={-100} max={100} unit="pt" disabled={off} />
+            <span />
+            <MathField ariaLabel="Scale" prefix="⤢" value={v.scale} onChange={(scale) => set({ ...v, scale })} min={1} max={800} unit="%" disabled={off} />
+          </span>
+        )} />
     </Section>
   );
 }

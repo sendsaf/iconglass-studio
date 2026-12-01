@@ -1,27 +1,10 @@
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { useStore } from '@nanostores/react';
-import { $layers, updateLayer, updateLayerFill, updateLayerAppearance } from '../../store/iconStore';
-import { layerForAppearance } from '../../engine/appearance';
-import { $selectedLayerId } from '../../store/uiStore';
-import { CircleHalfTilt, Intersect, PaintBucket } from '@phosphor-icons/react';
-import { Section, Row, Field } from '../ui/Rows';
-import { $appearanceMode } from '../../store/uiStore';
+import { CircleHalfTilt, Intersect, PaintBucket, ArrowsDownUp } from '@phosphor-icons/react';
+import type { BlendMode, FillConfig, Layer } from '../../types/index';
 import { Select } from '../ui/Select';
 import { ColorPicker } from '../ui/ColorPicker';
-import type { BlendMode, FillConfig } from '../../types/index';
+import { Section, Setting, MathField } from './Settings';
 
-function useDebounce<T>(value: T, delay: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delay);
-    return () => clearTimeout(handler);
-  }, [value, delay]);
-  return debouncedValue;
-}
-
-const BLEND_MODES: { value: BlendMode; label: string }[] = [
+export const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'normal', label: 'Normal' },
   { value: 'multiply', label: 'Multiply' },
   { value: 'screen', label: 'Screen' },
@@ -30,130 +13,82 @@ const BLEND_MODES: { value: BlendMode; label: string }[] = [
   { value: 'lighten', label: 'Lighten' },
   { value: 'color-dodge', label: 'Color Dodge' },
   { value: 'color-burn', label: 'Color Burn' },
-  { value: 'hard-light', label: 'Hard Light' },
   { value: 'soft-light', label: 'Soft Light' },
+  { value: 'hard-light', label: 'Hard Light' },
   { value: 'difference', label: 'Difference' },
   { value: 'exclusion', label: 'Exclusion' },
+  { value: 'hue', label: 'Hue' },
+  { value: 'saturation', label: 'Saturation' },
+  { value: 'color', label: 'Color' },
+  { value: 'luminosity', label: 'Luminosity' },
   { value: 'plus-lighter', label: 'Plus Lighter' },
 ];
 
 const FILL_TYPES = [
   { value: 'none', label: 'Automatic' },
+  { value: 'clear', label: 'None' },
   { value: 'solid', label: 'Solid' },
   { value: 'gradient', label: 'Gradient' },
 ];
 
-const HEX_RE = /^#[0-9a-f]{6}$/i;
+const HEX = /^#[0-9a-f]{6}$/i;
 
-export function ColorSection() {
-  const selectedId = useStore($selectedLayerId);
-  const layers = useStore($layers);
-  const mode = useStore($appearanceMode);
-  const layer = layers.find((l) => l.id === selectedId);
-  // Icon Composer edits the appearance on screen: in Dark, changes go to Dark only unless the scope says All.
-  const [scopeAll, setScopeAll] = useState(false);
-  useEffect(() => setScopeAll(false), [mode]);
-  const perMode = mode !== 'default' && !scopeAll ? mode : null;
-  const eff = layer ? layerForAppearance(layer, mode) : undefined;
-  const writeFill = (f: FillConfig) => { if (!layer) return; if (perMode) updateLayerAppearance(layer.id, perMode, { fill: f }); else writeFill(f); };
-  const writeOpacity = (v: number) => { if (!layer) return; if (perMode) updateLayerAppearance(layer.id, perMode, { opacity: v }); else updateLayer(layer.id, { opacity: v }); };
-
-  const [localSolidColor, setLocalSolidColor] = useState<string>('#ffffff');
-  const debouncedSolidColor = useDebounce(localSolidColor, 10);
-
-  const [localStops, setLocalStops] = useState<{offset: number, color: string}[]>([]);
-  const debouncedStops = useDebounce(localStops, 10);
-
-  const skipSolidSync = useRef(true);
-  const skipStopsSync = useRef(true);
-
-  useLayoutEffect(() => {
-    if (eff?.fill.type === 'solid') {
-      const color = eff!.fill.color ?? '#ffffff';
-      if (color !== localSolidColor && color !== debouncedSolidColor) {
-        skipSolidSync.current = true;
-        setLocalSolidColor(color);
-      }
-    } else if (eff?.fill.type === 'gradient' && 'stops' in eff!.fill) {
-      const stops = JSON.stringify(eff!.fill.stops);
-      if (stops !== JSON.stringify(localStops) && stops !== JSON.stringify(debouncedStops)) {
-        skipStopsSync.current = true;
-        setLocalStops(eff!.fill.stops as typeof localStops);
-      }
-    }
-  }, [layer?.id, eff?.fill]);
-
-  useEffect(() => {
-    if (!layer) return;
-    if (skipSolidSync.current) { skipSolidSync.current = false; return; }
-    if (eff!.fill.type === 'solid' && debouncedSolidColor !== eff!.fill.color && HEX_RE.test(debouncedSolidColor)) {
-      writeFill({ type: 'solid', color: debouncedSolidColor });
-    }
-  }, [debouncedSolidColor]);
-
-  useEffect(() => {
-    if (!layer || eff!.fill.type !== 'gradient' || !('stops' in eff!.fill)) return;
-    if (skipStopsSync.current) { skipStopsSync.current = false; return; }
-    if (debouncedStops.length > 0 && debouncedStops.every((s) => HEX_RE.test(s.color)) && JSON.stringify(debouncedStops) !== JSON.stringify(eff!.fill.stops)) {
-      writeFill({ type: 'gradient', stops: debouncedStops, angle: eff!.fill.angle });
-    }
-  }, [debouncedStops]);
-
-  if (!layer) return null;
-
-  const fill = eff!.fill;
-  const hasOverride = !!(mode !== 'default' && layer.appearances?.[mode]);
-
-  const hexInput = (value: string, onChange: (v: string) => void, label: string) => (
-    <input type="text" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="ic-hex" spellCheck={false} />
-  );
-  const setFillType = (v: string) => {
-    if (v === 'none') writeFill({ type: 'none' });
-    else if (v === 'solid') { setLocalSolidColor('#ffffff'); writeFill({ type: 'solid', color: '#ffffff' }); }
-    else {
-      const initialStops = [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#000000' }];
-      setLocalStops(initialStops);
-      writeFill({ type: 'gradient', stops: initialStops, angle: 90 });
-    }
-  };
-
+function Hex({ value, onChange, label, disabled }: { value: string; onChange: (v: string) => void; label: string; disabled?: boolean }) {
   return (
-    <Section
-      title="Color"
-      scope={mode === 'default' ? 'Default' : (
-        <Select ariaLabel="Apply color changes to" className="ic-select ic-scope-select"
-          value={scopeAll ? 'all' : 'mode'}
-          options={[{ value: 'mode', label: `${MODE_LABEL[mode]}${hasOverride ? ' •' : ''}` }, { value: 'all', label: 'All Appearances' }, ...(hasOverride ? [{ value: 'reset', label: `Clear ${MODE_LABEL[mode]} Changes` }] : [])]}
-          onChange={(v) => { if (v === 'reset') updateLayerAppearance(layer.id, mode as 'dark', null); else setScopeAll(v === 'all'); }} />
-      )}
-    >
-      <Row icon={CircleHalfTilt} label="Opacity">
-        <Field ariaLabel="Opacity" value={eff!.opacity} onChange={writeOpacity} min={0} max={100} unit="%" />
-      </Row>
-      <Row icon={Intersect} label="Blend Mode">
-        <Select ariaLabel="Layer blend mode" value={layer.blendMode} onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })} options={BLEND_MODES} className="ic-select" />
-      </Row>
-      <Row icon={PaintBucket} label="Fill">
-        <Select ariaLabel="Fill type" value={fill.type} onChange={setFillType} options={FILL_TYPES} className="ic-select" />
-      </Row>
-      {fill.type === 'solid' && (
-        <Row label="Color" sub>
-          <ColorPicker label="Fill color" value={localSolidColor} onChange={setLocalSolidColor} />
-          {hexInput(localSolidColor, setLocalSolidColor, 'Fill hex color')}
-        </Row>
-      )}
-      {fill.type === 'gradient' && 'stops' in fill && [0, 1].map((i) => {
-        const stop = localStops[i] ?? { offset: i, color: i === 0 ? '#ffffff' : '#000000' };
-        const set = (hex: string) => { const next = [...localStops]; next[i] = { ...next[i], color: hex }; setLocalStops(next); };
-        return (
-          <Row key={i} label={i === 0 ? 'Start' : 'End'} sub>
-            <ColorPicker label={`Gradient color ${i + 1}`} value={stop.color} onChange={set} />
-            {hexInput(stop.color, set, `Gradient hex color ${i + 1}`)}
-          </Row>
-        );
-      })}
-    </Section>
+    <input type="text" aria-label={label} defaultValue={value} key={value} disabled={disabled} spellCheck={false} className="ic-hex"
+      onBlur={(e) => { const v = e.target.value.trim(); const hex = v.startsWith('#') ? v : `#${v}`; if (HEX.test(hex)) onChange(hex.toLowerCase()); else e.target.value = value; }}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); e.stopPropagation(); }} />
   );
 }
 
-const MODE_LABEL: Record<string, string> = { default: 'Default', dark: 'Dark', clear: 'Clear Light', clearDark: 'Clear Dark' };
+/** Fill: Automatic (the artwork's own colours), None, Solid or Gradient (From and To, swappable). */
+export function FillControl({ fill, onChange, disabled }: { fill: FillConfig; onChange: (f: FillConfig) => void; disabled: boolean }) {
+  const setType = (t: string) => {
+    if (t === fill.type) return;
+    if (t === 'none' || t === 'clear') onChange({ type: t });
+    else if (t === 'solid') onChange({ type: 'solid', color: fill.type === 'gradient' ? fill.stops[0].color : '#ffffff' });
+    else onChange({ type: 'gradient', stops: [{ offset: 0, color: fill.type === 'solid' ? fill.color : '#ffffff' }, { offset: 1, color: '#000000' }], angle: 90 });
+  };
+  return (
+    <span className="ic-fill">
+      <Select ariaLabel="Fill" value={fill.type} onChange={setType} options={FILL_TYPES} className="ic-select" disabled={disabled} />
+      {fill.type === 'solid' && (
+        <span className="ic-fill-colors">
+          <ColorPicker label="Fill colour" value={fill.color} onChange={(c) => onChange({ type: 'solid', color: c })} />
+          <Hex label="Fill hex colour" value={fill.color} onChange={(c) => onChange({ type: 'solid', color: c })} disabled={disabled} />
+        </span>
+      )}
+      {fill.type === 'gradient' && (
+        <span className="ic-fill-colors ic-gradient">
+          <button type="button" className="ic-swap" title="Swap colours" aria-label="Swap gradient colours" disabled={disabled}
+            onClick={() => onChange({ ...fill, stops: [{ offset: 0, color: fill.stops[1].color }, { offset: 1, color: fill.stops[0].color }] })}>
+            <ArrowsDownUp size={11} />
+          </button>
+          {[0, 1].map((i) => (
+            <span key={i} className="ic-stop">
+              <span className="ic-stop-label">{i === 0 ? 'From' : 'To'}</span>
+              <ColorPicker label={i === 0 ? 'Gradient from' : 'Gradient to'} value={fill.stops[i].color}
+                onChange={(c) => { const stops = fill.stops.map((s, j) => (j === i ? { ...s, color: c } : s)); onChange({ ...fill, stops }); }} />
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function ColorSection({ layer }: { layer: Layer }) {
+  const isGroup = layer.type === 'group';
+  return (
+    <Section title="Color" layer={layer} axis="appearance" paths={[['opacity'], ['blendMode'], ...(isGroup ? [] : [['fill']])]}>
+      <Setting<number> icon={CircleHalfTilt} label="Opacity" path={['opacity']}
+        render={(v, set, off) => <MathField ariaLabel="Opacity" value={v} onChange={set} min={0} max={100} unit="%" disabled={off} />} />
+      <Setting<BlendMode> icon={Intersect} label="Blend Mode" path={['blendMode']}
+        render={(v, set, off) => <Select ariaLabel="Blend Mode" value={v} onChange={(x) => set(x as BlendMode)} options={BLEND_MODES} className="ic-select" disabled={off} />} />
+      {!isGroup && (
+        <Setting<FillConfig> icon={PaintBucket} label="Fill" path={['fill']} tall
+          render={(v, set, off) => <FillControl fill={v} onChange={set} disabled={off} />} />
+      )}
+    </Section>
+  );
+}

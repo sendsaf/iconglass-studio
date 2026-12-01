@@ -4,7 +4,7 @@ import type { AppearanceMode, BlendMode, LayerLayout, LiquidGlassConfig } from '
 
 export const API_VERSION = 1;
 export const MAX_LAYERS = 64;
-export const APPEARANCES = ['default', 'dark', 'clear', 'clearDark'] as const satisfies readonly AppearanceMode[];
+export const APPEARANCES = ['default', 'dark', 'clear', 'clearDark', 'tinted', 'tintedDark'] as const satisfies readonly AppearanceMode[];
 export const BLEND_MODES = [
   'normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light',
   'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity', 'plus-lighter',
@@ -73,7 +73,7 @@ export const LayerPatchSchema = z.strictObject({
 }).partial();
 
 const ImageLayer = LayerPatchSchema.extend({ type: z.literal('layer').optional() });
-const GroupLayer = z.strictObject({ ...layerFields, layers: z.array(ImageLayer).max(MAX_LAYERS) }).partial()
+const GroupLayer = z.strictObject({ ...layerFields, liquidGlass: GlassSchema, layers: z.array(ImageLayer).max(MAX_LAYERS) }).partial()
   .extend({ type: z.literal('group') });
 
 export const LayerSchema = z.union([ImageLayer, GroupLayer]);

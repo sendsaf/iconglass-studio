@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, $background, updateLayer, setHistoryGesture } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
 import { renderIconToCanvas, exportIcon, exportZip, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
@@ -15,7 +15,7 @@ const MOBILE_ICON_MARGIN_Y = 76; // px per side
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 24;
 
-function IconShadow({ size }: { size: number }) {
+function IconShadow({ size, round = false }: { size: number; round?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const u = size / 1024;
   const pad = Math.ceil((CHICLET_SHADOW.offsetY + 3 * CHICLET_SHADOW.radius) * u);
@@ -25,7 +25,8 @@ function IconShadow({ size }: { size: number }) {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, side, side);
-    drawSquirclePath(ctx, pad - side, pad, size);
+    const shape = (x: number, y: number) => { if (round) { ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); } else drawSquirclePath(ctx, x, y, size); };
+    shape(pad - side, pad);
     ctx.shadowColor = `rgba(0,0,0,${CHICLET_SHADOW.opacity})`;
     ctx.shadowBlur = 2 * CHICLET_SHADOW.radius * u;
     ctx.shadowOffsetX = side;
@@ -33,10 +34,10 @@ function IconShadow({ size }: { size: number }) {
     ctx.fill();
     ctx.shadowColor = 'transparent';
     ctx.globalCompositeOperation = 'destination-out';
-    drawSquirclePath(ctx, pad, pad, size);
+    shape(pad, pad);
     ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-  }, [size, side, pad, u]);
+  }, [size, side, pad, u, round]);
 
   return (
     <canvas
@@ -149,6 +150,9 @@ export function IconCanvas() {
   const layers = useStore($layers);
   const background = useStore($background);
   const mode = useStore($appearanceMode);
+  const platform = useStore($platform);
+  const tintHue = useStore($tintHue);
+  const tintSat = useStore($tintSat);
   const lightAngle = useStore($lightAngle);
   const zoom = useStore($zoom);
   const selectedLayerId = useStore($selectedLayerId);
@@ -206,7 +210,7 @@ export function IconCanvas() {
     const canvas = canvasRef.current;
     if (!canvas || (window.matchMedia(MOBILE_QUERY).matches && (fitSize === null || pane !== 'canvas'))) return;
 
-    const params = { layers, background, lightAngle, appearanceMode: mode, size: renderSize };
+    const params = { layers, background, lightAngle, appearanceMode: platform === 'watchOS' ? 'default' as const : mode, size: renderSize, platform };
 
     const run = () => {
       renderingRef.current = true;
@@ -226,7 +230,7 @@ export function IconCanvas() {
       pendingRef.current = null;
       run();
     }
-  }, [layers, background, lightAngle, mode, renderSize, webgl2Restores, fitSize, pane]);
+  }, [layers, background, lightAngle, mode, renderSize, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -480,7 +484,7 @@ export function IconCanvas() {
         }}
         onPointerLeave={() => { if (!dragState.current) $hoveredLayerId.set(null); }}
       >
-        <IconShadow size={iconSize} />
+        <IconShadow size={iconSize} round={platform === 'watchOS'} />
         <canvas
           ref={canvasRef}
           width={renderSize}
@@ -490,7 +494,7 @@ export function IconCanvas() {
             height: iconSize,
             position: 'relative',
             zIndex: 1,
-            borderRadius: '26%',
+            borderRadius: platform === 'watchOS' ? '50%' : '26%',
           }}
           className="block"
         />

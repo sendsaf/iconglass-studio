@@ -7,7 +7,7 @@ const STORAGE_KEY = 'liquid-composer-state';
 const ASSET_DB_NAME = 'liquid-composer-assets';
 const ASSET_STORE_NAME = 'images';
 const CURRENT_VERSION = 1;
-const APPEARANCE_MODES: AppearanceMode[] = ['default', 'dark', 'clear', 'clearDark'];
+const APPEARANCE_MODES: AppearanceMode[] = ['default', 'dark', 'clear', 'clearDark', 'tinted', 'tintedDark'];
 
 export const $hasUnsavedChanges = atom<boolean>(false);
 
