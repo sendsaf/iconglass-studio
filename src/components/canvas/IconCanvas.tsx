@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, $background, updateLayer, setHistoryGesture } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
 import { renderIconToCanvas, exportIcon, exportZip, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
@@ -14,6 +14,23 @@ const MOBILE_ICON_MARGIN_X = 16; // px per side
 const MOBILE_ICON_MARGIN_Y = 76; // px per side
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 24;
+
+const offscreen = document.createElement('canvas');
+/** Shrinks src into dst (target px square) by halving, then one final high-quality step. */
+export function downscaleInto(src: HTMLCanvasElement, dst: HTMLCanvasElement, target: number) {
+  let cur: HTMLCanvasElement = src;
+  const tmp: HTMLCanvasElement[] = [];
+  while (cur.width / 2 >= target * 1.01) {
+    const c = document.createElement('canvas'); c.width = c.height = Math.round(cur.width / 2);
+    const x = c.getContext('2d')!; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(cur, 0, 0, c.width, c.height); tmp.push(c); cur = c;
+  }
+  if (dst.width !== target) dst.width = dst.height = target;
+  const d = dst.getContext('2d')!;
+  d.clearRect(0, 0, target, target); d.imageSmoothingEnabled = true; d.imageSmoothingQuality = 'high';
+  d.drawImage(cur, 0, 0, target, target);
+  tmp.forEach((c) => { c.width = c.height = 0; });
+}
 
 function IconShadow({ size, round = false }: { size: number; round?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -184,8 +201,11 @@ export function IconCanvas() {
   const inspectRef = useRef<string | null>(null);
 
   const iconSize = fitSize ?? Math.round(deskBase * (zoom / 100));
-  const dpr = typeof window !== 'undefined' ? Math.max(2, Math.min(window.devicePixelRatio || 1, 3)) : 2;
-  const renderSize = Math.max(1024, Math.min(2048, Math.round((fitSize ?? ICON_BASE_SIZE) * dpr)));
+  // Edges stay smooth when the shown canvas has exactly as many pixels as the screen, and the render
+  // above it is about twice that, shrunk in high-quality halving steps (the browser's own CSS shrink skips pixels).
+  const dpr = typeof window !== 'undefined' ? Math.max(1, Math.min(window.devicePixelRatio || 1, 3)) : 1;
+  const displayPx = Math.max(64, Math.round(iconSize * dpr));
+  const renderSize = Math.max(512, Math.min(2048, displayPx * 2));
 
   const workspaceRef  = useRef<HTMLDivElement>(null);
   const outlineImgRef = useRef<HTMLImageElement>(null);
@@ -214,7 +234,7 @@ export function IconCanvas() {
 
     const run = () => {
       renderingRef.current = true;
-      renderIconToCanvas(canvas, params).catch(console.error).then(() => {
+      renderIconToCanvas(offscreen, params).then(() => downscaleInto(offscreen, canvas, displayPx)).catch(console.error).then(() => {
         renderingRef.current = false;
         if (pendingRef.current) {
           const next = pendingRef.current;
@@ -230,7 +250,7 @@ export function IconCanvas() {
       pendingRef.current = null;
       run();
     }
-  }, [layers, background, lightAngle, mode, renderSize, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
+  }, [layers, background, lightAngle, mode, renderSize, displayPx, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
@@ -432,6 +452,9 @@ export function IconCanvas() {
   }, []);
 
   const backdrop = useStore($canvasBackdrop);
+  const backdropImage = useStore($backdropImage);
+  const desktopImage = useStore($desktopImage);
+  const pic = backdrop === 'desktop' ? desktopImage : backdrop === 'image' ? backdropImage : null;
 
   return (
     <div
@@ -445,7 +468,7 @@ export function IconCanvas() {
         }
       }}
     >
-      <div className="ic-backdrop absolute inset-0" data-backdrop={backdrop} />
+      <div className="ic-backdrop absolute inset-0" data-backdrop={backdrop} style={pic ? { background: `center / cover no-repeat url("${pic}")` } : undefined} />
       {webgl2Status === 'error' && (
         <div
           className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-[8px] text-[11px] text-[var(--ink)]"
@@ -487,8 +510,8 @@ export function IconCanvas() {
         <IconShadow size={iconSize} round={platform === 'watchOS'} />
         <canvas
           ref={canvasRef}
-          width={renderSize}
-          height={renderSize}
+          width={displayPx}
+          height={displayPx}
           style={{
             width: iconSize,
             height: iconSize,

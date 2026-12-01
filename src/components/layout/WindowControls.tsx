@@ -6,6 +6,7 @@ declare global {
       platform: string;
       window: (action: 'close' | 'minimize' | 'maximize') => void;
       onMenu: (fn: (command: string) => void) => void;
+      wallpaper: () => Promise<string | null>;
     };
   }
 }

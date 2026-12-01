@@ -43,8 +43,12 @@ export const $persistenceEnabled = atom<boolean>(true);
 export const $showAdvancedGlass = atom<boolean>(false);
 export const $sidebarOpen = atom<boolean>(true);
 /** Canvas backdrop behind the icon, like Icon Composer's light, dark and wallpaper toggle. */
-export type CanvasBackdrop = 'light' | 'dark' | 'wallpaper';
-export const $canvasBackdrop = atom<CanvasBackdrop>('wallpaper');
+export type CanvasBackdrop = 'light' | 'dark' | 'wallpaper' | 'desktop' | 'image';
+export const $canvasBackdrop = atom<CanvasBackdrop>(typeof window !== 'undefined' && window.iconglass ? 'desktop' : 'wallpaper');
+/** Picture behind the icon for the desktop and own-image backdrops (data or blob URL). Preview only. */
+export const $backdropImage = atom<string | null>(null);
+export const $desktopImage = atom<string | null>(null);
+if (typeof window !== 'undefined' && window.iconglass?.wallpaper) window.iconglass.wallpaper().then((u) => { if (u) $desktopImage.set(u); else if ($canvasBackdrop.get() === 'desktop') $canvasBackdrop.set('wallpaper'); }).catch(() => {});
 export const $showGrid = atom<boolean>(false);
 export const $gridStyle = atom<'light' | 'dark'>('light');
 export type Webgl2Status = 'inactive' | 'active' | 'error';

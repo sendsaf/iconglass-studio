@@ -92,6 +92,7 @@ function fillToIcon(fill: FillConfig): unknown {
 
 function backgroundToIcon(bg: BackgroundConfig): unknown {
   if (bg.type === 'solid' && bg.color) return { solid: toIconColor(bg.color) };
+  if (bg.bgType === 'automatic' && bg.base) return { 'automatic-gradient': toIconColor(bg.base) };
   if (bg.bgType === 'custom' && bg.stops?.length) return gradientToIcon(sortedColors(bg.stops));
   return gradientToIcon(bg.colors ?? bgColorsFromHueTint(bg.hue ?? 220, bg.tint ?? 20, bg.brightness ?? 100));
 }
@@ -129,6 +130,9 @@ function fillFromIcon(fill: unknown): FillConfig {
 function backgroundFromIcon(fill: unknown): BackgroundConfig {
   const colors = iconFillColors(fill ?? { solid: 'extended-gray:1,1' }, true);
   if (!colors) return defaultBackground();
+  if (isRecord(fill) && 'solid' in fill) return { type: 'solid', color: colors[0] };
+  const auto = isRecord(fill) ? fromIconColor(fill['automatic-gradient']) : null;
+  if (auto) return { type: 'gradient', bgType: 'automatic', base: auto, stops: [{ offset: 0, color: colors[0] }, { offset: 1, color: colors[1] }], angle: 90 };
   return { type: 'gradient', bgType: 'custom', stops: [{ offset: 0, color: colors[0] }, { offset: 1, color: colors[1] }], angle: gradientAngle(fill) };
 }
 

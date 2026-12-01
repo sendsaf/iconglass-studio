@@ -55,7 +55,7 @@ export function squirclePath(size: number): Path2D {
 }
 
 export function createBackgroundCanvas(
-  config: { type: string; bgType?: 'preset' | 'custom'; stops?: { offset: number; color: string }[]; colors?: [string, string]; color?: string; angle?: number },
+  config: { type: string; bgType?: 'preset' | 'custom' | 'automatic'; stops?: { offset: number; color: string }[]; colors?: [string, string]; color?: string; angle?: number },
   width: number,
   height: number
 ): HTMLCanvasElement {
@@ -76,7 +76,7 @@ export function createBackgroundCanvas(
       cx + cos * r, cy + sin * r
     );
     
-    if (config.bgType === 'custom' && config.stops && config.stops.length > 0) {
+    if ((config.bgType === 'custom' || config.bgType === 'automatic') && config.stops && config.stops.length > 0) {
       config.stops.forEach((stop) => {
         grad.addColorStop(Math.max(0, Math.min(1, stop.offset)), stop.color);
       });

@@ -6,4 +6,5 @@ contextBridge.exposeInMainWorld('iconglass', {
   platform: process.platform,
   window: (action) => { if (ACTIONS.has(action)) ipcRenderer.send('window', action); },
   onMenu: (fn) => { ipcRenderer.on('menu', (_e, command) => fn(String(command))); },
+  wallpaper: () => ipcRenderer.invoke('wallpaper'),
 });

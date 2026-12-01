@@ -11,7 +11,7 @@ import {
 import {
   $lightAngle, $zoom, setLightAngle, setZoom, ZOOM_LEVELS,
   LIGHT_ANGLE_LEVELS, LIGHT_ANGLE_LABELS,
-  $sidebarOpen, $canvasBackdrop, $showGrid, $gridStyle, type CanvasBackdrop,
+  $sidebarOpen, $canvasBackdrop, $backdropImage, $desktopImage, $showGrid, $gridStyle, type CanvasBackdrop,
 } from '../../store/uiStore';
 import { undo, redo } from '../../store/iconStore';
 
@@ -19,6 +19,8 @@ const BACKDROPS: { value: CanvasBackdrop; label: string }[] = [
   { value: 'light', label: 'Light canvas' },
   { value: 'dark', label: 'Dark canvas' },
   { value: 'wallpaper', label: 'Wallpaper canvas' },
+  { value: 'desktop', label: 'Your desktop background' },
+  { value: 'image', label: 'Add Background… (your own picture)' },
 ];
 
 function toDisplayAngle(a: number): number {
@@ -58,6 +60,9 @@ export function TopToolbar() {
   const showGrid    = useStore($showGrid);
   const gridStyle   = useStore($gridStyle);
   const gridMenuRef = useRef<HTMLDivElement>(null);
+  const backdropInputRef = useRef<HTMLInputElement>(null);
+  const backdropImage = useStore($backdropImage);
+  const desktopImage = useStore($desktopImage);
 
   const [openPopover, setOpenPopover] = useState<ToolbarPopover | null>(null);
   const [editingName,    setEditingName]   = useState(false);
@@ -234,7 +239,7 @@ export function TopToolbar() {
     document.addEventListener('mouseup', onUp);
   }, []);
 
-  const bgPreview = bg.bgType === 'custom' && bg.stops?.length
+  const bgPreview = bg.type === 'solid' ? bg.color ?? '#fff' : (bg.bgType === 'custom' || bg.bgType === 'automatic') && bg.stops?.length
     ? `linear-gradient(135deg, ${bg.stops.map(s => s.color).join(', ')})`
     : `linear-gradient(135deg, ${bgColorsFromHueTint(bg.hue ?? 220, bg.tint ?? 20, bg.brightness ?? 100).join(', ')})`;
 
@@ -281,10 +286,18 @@ export function TopToolbar() {
 
       <div className="editor-toolbar-tools">
         <div className="ic-backdrops" role="radiogroup" aria-label="Canvas">
-          {BACKDROPS.map((b) => (
+          {BACKDROPS.filter((b) => b.value !== 'desktop' || desktopImage).map((b) => (
             <button key={b.value} type="button" role="radio" aria-checked={backdrop === b.value} aria-label={b.label} title={b.label}
-              className={`ic-backdrop-swatch ic-backdrop-${b.value}`} onClick={() => $canvasBackdrop.set(b.value)} />
+              className={`ic-backdrop-swatch ic-backdrop-${b.value}`}
+              style={b.value === 'desktop' && desktopImage ? { background: `center / cover url("${desktopImage}")` } : b.value === 'image' && backdropImage ? { background: `center / cover url("${backdropImage}")` } : undefined}
+              onClick={() => { if (b.value === 'image' && !backdropImage) backdropInputRef.current?.click(); else $canvasBackdrop.set(b.value); }} />
           ))}
+          <input ref={backdropInputRef} type="file" accept="image/*" hidden onChange={(e) => {
+            const f = e.target.files?.[0]; e.target.value = '';
+            if (!f) return; const old = $backdropImage.get(); if (old?.startsWith('blob:')) URL.revokeObjectURL(old);
+            $backdropImage.set(URL.createObjectURL(f)); $canvasBackdrop.set('image');
+          }} />
+          {backdropImage && <button type="button" className="ic-backdrop-add" title="Choose another background picture" aria-label="Choose another background picture" onClick={() => backdropInputRef.current?.click()}>+</button>}
         </div>
         <div ref={gridMenuRef} className="relative editor-tool-group">
           <button type="button" className="editor-tool-button" aria-pressed={showGrid} title="Icon grid" aria-label="Icon grid" onClick={() => $showGrid.set(!showGrid)}>

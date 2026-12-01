@@ -1,7 +1,9 @@
 // Iconglass Studio desktop shell (Linux now, Windows later).
 // Serves the built web app from dist/ over a private app:// scheme, draws its own title bar
 // (Icon Composer style, no system frame), and sends File, Edit and View menu commands to the page.
-const { app, BrowserWindow, Menu, protocol, ipcMain, shell, net } = require('electron');
+const { app, BrowserWindow, Menu, protocol, ipcMain, shell, net, nativeImage, nativeTheme } = require('electron');
+const { execFileSync } = require('node:child_process');
+const { fileURLToPath } = require('node:url');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -82,6 +84,20 @@ app.whenReady().then(() => {
     if (action === 'close') win.close();
     else if (action === 'minimize') win.minimize();
     else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
+  });
+  // The desktop wallpaper, for the canvas backdrop (Icon Composer shows the Mac's own wallpaper).
+  // GNOME: picture-uri or picture-uri-dark from gsettings. Sent as a 2560 px JPEG so the page stays light.
+  ipcMain.handle('wallpaper', () => {
+    try {
+      const dark = nativeTheme.shouldUseDarkColors;
+      const key = dark ? 'picture-uri-dark' : 'picture-uri';
+      const uri = execFileSync('gsettings', ['get', 'org.gnome.desktop.background', key], { encoding: 'utf8', timeout: 2000 }).trim().replace(/^'|'$/g, '');
+      if (!uri.startsWith('file://')) return null;
+      const img = nativeImage.createFromPath(fileURLToPath(uri));
+      if (img.isEmpty()) return null;
+      const { width } = img.getSize();
+      return 'data:image/jpeg;base64,' + (width > 2560 ? img.resize({ width: 2560, quality: 'best' }) : img).toJPEG(88).toString('base64');
+    } catch { return null; }
   });
   buildMenu();
   createWindow();

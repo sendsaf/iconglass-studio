@@ -178,7 +178,8 @@ function layerState(layer: Layer, layers: Layer[]): Record<string, unknown> {
 }
 
 function backgroundState(bg: BackgroundConfig) {
-  if (bg.bgType === 'custom' && bg.stops?.length) {
+  if (bg.type === 'solid' && bg.color) return { colors: [bg.color, bg.color] };
+  if ((bg.bgType === 'custom' || bg.bgType === 'automatic') && bg.stops?.length) {
     const stops = [...bg.stops].sort((a, b) => a.offset - b.offset);
     return { colors: [stops[0].color, stops[stops.length - 1].color] };
   }

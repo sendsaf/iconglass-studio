@@ -6,6 +6,7 @@ import {
 } from '../../store/uiStore';
 import { $layers, $background } from '../../store/iconStore';
 import { renderIconToCanvas } from '../../engine/IconRenderer';
+import { downscaleInto } from '../canvas/IconCanvas';
 import { isMono } from '../../engine/appearance';
 import type { AppearanceMode, Platform } from '../../types/index';
 import { Toggle } from '../ui/Toggle';
@@ -20,6 +21,8 @@ const KINDS: { value: Kind; label: string }[] = [
 const kindOf = (m: AppearanceMode): Kind => (m === 'default' ? 'default' : m === 'dark' ? 'dark' : 'mono');
 const MONO_LABEL: Record<string, string> = { clear: 'Clear Light', clearDark: 'Clear Dark', tinted: 'Tinted Light', tintedDark: 'Tinted Dark' };
 
+const off = document.createElement('canvas');
+
 function Thumb({ mode, platform, label, selected, onClick }: { mode: AppearanceMode; platform: Platform; label: string; selected: boolean; onClick: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const layers = useStore($layers);
@@ -28,7 +31,8 @@ function Thumb({ mode, platform, label, selected, onClick }: { mode: AppearanceM
   const hue = useStore($tintHue), sat = useStore($tintSat);
   useEffect(() => {
     const t = setTimeout(() => {
-      if (ref.current) renderIconToCanvas(ref.current, { layers, background, lightAngle, appearanceMode: mode, size: THUMB * 3, platform }).catch(() => {});
+      const px = Math.round(THUMB * Math.max(1, Math.min(devicePixelRatio || 1, 3)));
+      if (ref.current) { const el = ref.current; renderIconToCanvas(off, { layers, background, lightAngle, appearanceMode: mode, size: 512, platform }).then(() => downscaleInto(off, el, px)).catch(() => {}); }
     }, 300);
     return () => clearTimeout(t);
   }, [layers, background, lightAngle, mode, platform, hue, sat]);

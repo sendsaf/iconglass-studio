@@ -121,7 +121,9 @@ export type BackgroundPreset = 'warm' | 'cool' | 'forest' | 'ocean' | 'sunset' |
 
 export interface BackgroundConfig {
   type: 'gradient' | 'solid' | 'image';
-  bgType?: 'preset' | 'custom';
+  bgType?: 'preset' | 'custom' | 'automatic';
+  /** Automatic fill: the one colour the gradient is derived from. */
+  base?: string;
   stops?: ColorStop[];
   preset?: BackgroundPreset;
   color?: string;
