@@ -353,3 +353,4 @@ html, body { background: var(--win); color: var(--ink); }
 .ic-backdrop-image { background: repeating-conic-gradient(var(--fill-2) 0 25%, var(--control) 0 50%) 0 0 / 8px 8px; }
 .ic-backdrop-add { width: 22px; height: 24px; border-radius: 999px; font-size: 14px; line-height: 1; color: var(--ink-2); }
 .ic-backdrop-add:hover { background: var(--fill); color: var(--ink); }
+.ic-zoom-layer { transform-origin: 50% 50%; will-change: transform; }

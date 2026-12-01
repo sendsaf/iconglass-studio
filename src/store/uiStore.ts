@@ -1,7 +1,7 @@
 import { atom } from 'nanostores';
 import type { AppearanceMode } from '../types/index';
 
-export const ZOOM_LEVELS = [25, 50, 75, 100, 150, 200] as const;
+export const ZOOM_LEVELS = [25, 50, 75, 100, 150, 200, 300, 400] as const;
 
 export const LIGHT_ANGLE_LEVELS = [90, 45, 0, 315, 270, 225, 180, 135] as const;
 export type LightAngleLevel = typeof LIGHT_ANGLE_LEVELS[number];
@@ -87,7 +87,7 @@ export function setLightAngle(angle: number) {
 }
 
 export function setZoom(zoom: number) {
-  $zoom.set(Math.min(200, Math.max(10, zoom)));
+  $zoom.set(Math.min(400, Math.max(10, zoom)));
 }
 
 export function stepZoom(direction: number) {

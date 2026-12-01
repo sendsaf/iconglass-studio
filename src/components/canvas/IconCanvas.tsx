@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, $background, updateLayer, setHistoryGesture, setLayerVariant } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, $editingValue, markEditing, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, $editingValue, markEditing, selectLayer, inspectLayer, stepZoom, setZoom, MOBILE_QUERY } from '../../store/uiStore';
 import { renderIconToCanvas, exportIcon, exportZip, forWatch, WATCH_SCALE, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
@@ -255,13 +255,33 @@ export function IconCanvas() {
   }, [layers, background, lightAngle, mode, renderSize, displayPx, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
 
   useEffect(() => {
+    // Pinch (trackpad sends ctrl+wheel) and Ctrl+scroll: zoom continuously. While the fingers move, the
+    // drawn icon is only scaled on the GPU (no glass redraw), so it follows at the display's frame rate;
+    // 160 ms after the last move the zoom is committed and the icon is redrawn sharp at the new size.
+    let live = 0, commitTimer = 0, raf = 0;
+    const apply = () => {
+      raf = 0;
+      const el = iconAreaRef.current; if (!el) return;
+      el.style.transform = `scale(${live / $zoom.get()})`;
+    };
     const handleWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      stepZoom(e.deltaY < 0 ? 1 : -1);
+      if (!live) live = $zoom.get();
+      const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; // lines → px
+      live = Math.min(400, Math.max(10, live * Math.exp(-step * 0.01)));
+      if (!raf) raf = requestAnimationFrame(apply);
+      clearTimeout(commitTimer);
+      commitTimer = window.setTimeout(() => {
+        const z = Math.round(live);
+        live = 0;
+        setZoom(z);
+        // Remove the GPU scale in the same frame the sharp redraw lands.
+        requestAnimationFrame(() => requestAnimationFrame(() => { const el = iconAreaRef.current; if (el) el.style.transform = ''; }));
+      }, 160);
     };
     window.addEventListener('wheel', handleWheel, { passive: false });
-    return () => window.removeEventListener('wheel', handleWheel);
+    return () => { window.removeEventListener('wheel', handleWheel); clearTimeout(commitTimer); cancelAnimationFrame(raf); };
   }, []);
 
   useEffect(() => {
@@ -506,7 +526,7 @@ export function IconCanvas() {
       <div
         ref={iconAreaRef}
         data-icon-area
-        className="relative"
+        className="relative ic-zoom-layer"
         style={{ width: iconSize, height: iconSize }}
         onPointerDown={handleCanvasPointerDown}
         onPointerMove={handleCanvasPointerMove}
