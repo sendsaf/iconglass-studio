@@ -137,14 +137,14 @@ function SettingsDropdown() {
             <DownloadSimple size={14} weight="bold" />
             <span>
               Export .icon
-              <span className="block whitespace-normal text-2xs text-[#8e8e93] group-hover:text-white/85 group-focus-visible:text-white/85">Reopen in Liquid Composer or Xcode</span>
+              <span className="block whitespace-normal text-2xs text-[var(--ink-2)] group-hover:text-[var(--ink)] group-focus-visible:text-white/85">Reopen in Liquid Composer or Xcode</span>
             </span>
           </button>
           <div className="mx-2 my-1" style={{ height: '0.5px', background: 'rgba(255,255,255,0.08)' }} />
           <div className="flex items-center justify-between gap-3 px-2 py-[5px]">
-            <span className="text-xs text-[#d1d1d6]">
+            <span className="text-xs text-[var(--ink)]">
               Auto-save
-              <span className="block text-2xs text-[#8e8e93]">Keep this icon after reload</span>
+              <span className="block text-2xs text-[var(--ink-2)]">Keep this icon after reload</span>
             </span>
             <Toggle ariaLabel="Auto-save" checked={persistenceEnabled} onChange={(v) => $persistenceEnabled.set(v)} />
           </div>
@@ -262,13 +262,14 @@ export function LayerTree() {
     };
   }, []);
 
+  const docName = useStore($iconName);
   const indicator = target?.kind === 'between' ? target : null;
   const insideId = target?.kind === 'inside' ? target.groupId : null;
 
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="editor-panel-header">
-        <span className="font-semibold">Layers</span>
+        <span className="ic-doc-root"><Square size={14} aria-hidden="true" /><span className="truncate">{docName}</span></span>
         <div className="flex items-center">
           <SettingsDropdown />
           <button

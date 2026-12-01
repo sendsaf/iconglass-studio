@@ -6,7 +6,7 @@ import { LeftPanel } from './LeftPanel';
 import { IconCanvas } from '../canvas/IconCanvas';
 import { InspectorPanel } from '../inspector/InspectorPanel';
 import { useFileDrop } from '../useFileDrop';
-import { $mobilePane, setMobilePane, type MobilePane } from '../../store/uiStore';
+import { $mobilePane, setMobilePane, $sidebarOpen, type MobilePane } from '../../store/uiStore';
 
 const PANES: { value: MobilePane; label: string; icon: Icon }[] = [
   { value: 'canvas',    label: 'Canvas',    icon: Square            },
@@ -14,18 +14,23 @@ const PANES: { value: MobilePane; label: string; icon: Icon }[] = [
   { value: 'inspector', label: 'Inspector', icon: SlidersHorizontal },
 ];
 
+// Window layout follows Icon Composer: a full-height sidebar on the left, the toolbar over the
+// canvas only, and a full-height inspector on the right.
 export function AppLayout() {
   useFileDrop();
   const pane = useStore($mobilePane);
+  const sidebarOpen = useStore($sidebarOpen);
   const paneIndex = PANES.findIndex((p) => p.value === pane);
   const [slide, setSlide] = useState({ index: paneIndex, direction: 'right' });
   if (slide.index !== paneIndex) setSlide({ index: paneIndex, direction: paneIndex > slide.index ? 'right' : 'left' });
   return (
-    <div className="editor-app flex flex-col h-screen text-[#ebebf5] font-system overflow-hidden">
-      <TopToolbar />
+    <div className="editor-app ic-window flex flex-col h-screen font-system overflow-hidden" data-sidebar={sidebarOpen ? 'open' : 'closed'}>
       <main className="editor-workspace flex flex-1 min-h-0 overflow-hidden" data-mobile-pane={pane}>
         <LeftPanel />
-        <IconCanvas />
+        <section className="ic-center flex flex-col flex-1 min-w-0 min-h-0">
+          <TopToolbar />
+          <IconCanvas />
+        </section>
         <InspectorPanel />
       </main>
       <nav className="editor-tabbar" aria-label="Panels">

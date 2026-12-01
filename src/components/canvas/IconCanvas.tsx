@@ -1,13 +1,12 @@
 import React, { useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, $background, updateLayer, setHistoryGesture } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
 import { renderIconToCanvas, exportIcon, exportZip, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
 import { $fileDropZone } from '../useFileDrop';
 import { BottomBar } from '../layout/BottomBar';
-import { GridFour, CircleHalf } from '@phosphor-icons/react';
 import type { Layer } from '../../types/index';
 
 const ICON_BASE_SIZE = 750; // px at 100% zoom
@@ -162,6 +161,8 @@ export function IconCanvas() {
   const pane = useStore($mobilePane);
   const [snapGuide, setSnapGuide] = useState<{ x: boolean; y: boolean }>({ x: false, y: false });
   const [fitSize, setFitSize] = useState<number | null>(null);
+  // Desktop: 100% zoom shows the icon at about 62% of the shorter side of the canvas, as Icon Composer frames it.
+  const [deskBase, setDeskBase] = useState<number>(ICON_BASE_SIZE);
   const over = useStore($fileDropZone) === 'canvas';
 
   const dragState = useRef<{
@@ -178,7 +179,7 @@ export function IconCanvas() {
   const lastTapRef = useRef<{ layerId: string; time: number; x: number; y: number } | null>(null);
   const inspectRef = useRef<string | null>(null);
 
-  const iconSize = fitSize ?? Math.round(ICON_BASE_SIZE * (zoom / 100));
+  const iconSize = fitSize ?? Math.round(deskBase * (zoom / 100));
   const dpr = typeof window !== 'undefined' ? Math.max(2, Math.min(window.devicePixelRatio || 1, 3)) : 2;
   const renderSize = Math.max(1024, Math.min(2048, Math.round((fitSize ?? ICON_BASE_SIZE) * dpr)));
 
@@ -192,7 +193,7 @@ export function IconCanvas() {
     if (!el) return;
     const mobile = window.matchMedia(MOBILE_QUERY);
     const measure = () => {
-      if (!mobile.matches) setFitSize(null);
+      if (!mobile.matches) { setFitSize(null); if (el.clientWidth) setDeskBase(Math.max(160, Math.min(ICON_BASE_SIZE, Math.round(Math.min(el.clientWidth, el.clientHeight) * 0.62)))); }
       else if (el.clientWidth) setFitSize(Math.max(1, Math.min(el.clientWidth - 2 * MOBILE_ICON_MARGIN_X, el.clientHeight - 2 * MOBILE_ICON_MARGIN_Y)));
     };
     measure();
@@ -426,7 +427,7 @@ export function IconCanvas() {
     setHistoryGesture(false);
   }, []);
 
-  const bgStyle = { background: '#171719' };
+  const backdrop = useStore($canvasBackdrop);
 
   return (
     <div
@@ -440,10 +441,10 @@ export function IconCanvas() {
         }
       }}
     >
-      <div className="absolute inset-0 transition-colors duration-500" style={bgStyle} />
+      <div className="ic-backdrop absolute inset-0" data-backdrop={backdrop} />
       {webgl2Status === 'error' && (
         <div
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-[8px] text-[11px] text-[#ebebf5]"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-[8px] text-[11px] text-[var(--ink)]"
           style={{ background: 'rgba(255,69,58,0.18)', border: '0.5px solid rgba(255,69,58,0.45)' }}
         >
           WebGL2 unavailable: {webgl2Error || 'unknown error'}. Liquid Glass renders without refraction.
@@ -550,31 +551,6 @@ export function IconCanvas() {
 
       <div className="canvas-controls" onPointerDown={(e) => e.stopPropagation()}>
         <BottomBar />
-        <div className="appearance-segments canvas-grid-toggle" role="group" aria-label="Icon grid">
-          <button
-            type="button"
-            aria-pressed={showGrid}
-            onClick={() => $showGrid.set(!showGrid)}
-            title="Toggle icon grid"
-          >
-            <GridFour size={12} />
-            Grid
-          </button>
-          {showGrid && (
-            <>
-              <span className="segment-divider" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={() => $gridStyle.set(gridStyle === 'light' ? 'dark' : 'light')}
-                title="Grid style"
-                aria-label={`Grid style: ${gridStyle}`}
-              >
-                <CircleHalf size={12} />
-                {gridStyle === 'light' ? 'Light' : 'Dark'}
-              </button>
-            </>
-          )}
-        </div>
       </div>
     </div>
   );

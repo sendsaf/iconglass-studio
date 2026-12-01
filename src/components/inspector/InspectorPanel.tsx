@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { PencilSimple } from '@phosphor-icons/react';
-import { $selectedLayerId, $appearanceMode, CANVAS_SELECTION_ID } from '../../store/uiStore';
+import { PencilSimple, PaintBrush, FileText, CircleHalfTilt, Intersect } from '@phosphor-icons/react';
+import { Section, Row, Field } from '../ui/Rows';
+import { $selectedLayerId, $appearanceMode, $inspectorTab, CANVAS_SELECTION_ID } from '../../store/uiStore';
 import { $layers, updateLayer } from '../../store/iconStore';
 import { ColorSection } from './ColorSection';
 import { LiquidGlassSection } from './LiquidGlassSection';
 import { CompositionSection } from './CompositionSection';
 import { BackgroundControls } from './BackgroundControls';
-import { Slider } from '../ui/Slider';
 import { Select } from '../ui/Select';
 import type { BlendMode, Layer } from '../../types/index';
 
@@ -36,37 +36,14 @@ function GroupColorSection() {
   const childCount = layers.filter((l) => l.parentId === layer.id).length;
 
   return (
-    <div className="border-b border-white/[0.07] pb-5">
-      <div className="flex items-center justify-between px-3 py-3">
-        <span className="text-xs font-semibold text-[#ebebf5]">Group</span>
-        <span className="text-2xs text-[#636366] bg-white/[0.07] px-1.5 py-0.5 rounded">
-          {childCount} {childCount === 1 ? 'layer' : 'layers'}
-        </span>
-      </div>
-
-      <div className="px-3 space-y-3">
-        <Slider
-          layout="stacked"
-          label="Opacity"
-          value={layer.opacity}
-          onChange={(v) => updateLayer(layer.id, { opacity: v })}
-          min={0}
-          max={100}
-        />
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[#636366] w-16 shrink-0">Blend</span>
-          <Select
-            ariaLabel="Group blend mode"
-            value={layer.blendMode}
-            onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })}
-            options={BLEND_MODES}
-            className="flex-1"
-          />
-        </div>
-
-      </div>
-    </div>
+    <Section title="Color" scope={`${childCount} ${childCount === 1 ? 'layer' : 'layers'}`}>
+      <Row icon={CircleHalfTilt} label="Opacity">
+        <Field ariaLabel="Group opacity" value={layer.opacity} onChange={(v) => updateLayer(layer.id, { opacity: v })} min={0} max={100} unit="%" />
+      </Row>
+      <Row icon={Intersect} label="Blend Mode">
+        <Select ariaLabel="Group blend mode" value={layer.blendMode} onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })} options={BLEND_MODES} className="ic-select" />
+      </Row>
+    </Section>
   );
 }
 
@@ -142,45 +119,40 @@ function LayerNameField({ layer }: { layer: Layer }) {
 export function InspectorPanel() {
   const selectedId = useStore($selectedLayerId);
   const appearanceMode = useStore($appearanceMode);
+  const tab = useStore($inspectorTab);
   const layers = useStore($layers);
   const layer = layers.find((l) => l.id === selectedId);
-  const isCanvas = selectedId === CANVAS_SELECTION_ID;
+  const showDocument = tab === 'document' || selectedId === CANVAS_SELECTION_ID;
 
   return (
-    <aside aria-label="Inspector" className="inspector-panel w-[280px] shrink-0 min-h-0 flex flex-col">
-      <div className="editor-panel-header">
-        {layer && !isCanvas ? (
-          <LayerNameField key={layer.id} layer={layer} />
-        ) : (
-          <span className="font-semibold truncate">{isCanvas ? 'Canvas' : 'Inspector'}</span>
-        )}
+    <aside aria-label="Inspector" className="inspector-panel ic-inspector shrink-0 min-h-0 flex flex-col">
+      <div className="editor-panel-header ic-titlebar ic-drag">
+        <span className="ic-inspector-title ic-no-drag">
+          {!showDocument && layer ? <LayerNameField key={layer.id} layer={layer} /> : <span className="font-semibold truncate">{showDocument ? 'Document' : ''}</span>}
+        </span>
+        <div className="ic-tabs ic-no-drag" role="tablist" aria-label="Inspector">
+          <button type="button" role="tab" aria-selected={!showDocument} title="Layer" aria-label="Layer" onClick={() => { $inspectorTab.set('brush'); if (selectedId === CANVAS_SELECTION_ID) $selectedLayerId.set(null); }}><PaintBrush size={16} /></button>
+          <button type="button" role="tab" aria-selected={showDocument} title="Document" aria-label="Document" onClick={() => $inspectorTab.set('document')}><FileText size={16} /></button>
+        </div>
       </div>
 
-      {isCanvas ? (
-        <div className="flex-1 min-h-0 overflow-y-auto">
-          <div className="px-3 py-3 text-xs font-semibold text-[#ebebf5]">Color</div>
+      {showDocument ? (
+        <div className="flex-1 min-h-0 overflow-y-auto ic-inspector-body">
+          <Section title="Background" scope={appearanceMode === 'default' ? 'Default' : 'Default only'}>
+            <div className="ic-card-pad"><BackgroundControls /></div>
+          </Section>
           {appearanceMode !== 'default' && (
-            <p className="px-3 pb-3 glass-setting-caption">Colors apply to Default appearance. Dark and Clear use automatic backgrounds.</p>
+            <p className="ic-note">Background colours apply to the Default appearance. Dark and Clear use the system backgrounds, as in Icon Composer.</p>
           )}
-          <BackgroundControls />
         </div>
       ) : !layer ? (
         <div className="flex-1 flex items-center justify-center p-4">
-          <p className="text-xs text-[#a1a1aa] text-center max-w-44 leading-relaxed">
-            Select a layer to inspect its properties
-          </p>
+          <p className="ic-empty">No Selection</p>
         </div>
       ) : (
-        <div key={layer.id} className="flex-1 min-h-0 overflow-y-auto">
+        <div key={layer.id} className="flex-1 min-h-0 overflow-y-auto ic-inspector-body">
+          {layer.type === 'group' ? <GroupColorSection /> : (<><ColorSection /><LiquidGlassSection /></>)}
           <CompositionSection />
-          {layer.type === 'group' ? (
-            <GroupColorSection />
-          ) : (
-            <>
-              <ColorSection />
-              <LiquidGlassSection />
-            </>
-          )}
         </div>
       )}
     </aside>

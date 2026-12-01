@@ -1,5 +1,6 @@
 import { useStore } from '@nanostores/react';
-import { CaretDown, SlidersHorizontal } from '@phosphor-icons/react';
+import { CaretDown, SlidersHorizontal, Drop, Sparkle, DotsNine, Waves, Rectangle, SelectionBackground } from '@phosphor-icons/react';
+import { Section, Row, Field } from '../ui/Rows';
 import { $layers, updateLayerLiquidGlass, updateAllLayersLiquidGlass } from '../../store/iconStore';
 import { $selectedLayerId, $showAdvancedGlass } from '../../store/uiStore';
 import { DEFAULT_EFFECTS } from '../../engine/IconRenderer';
@@ -39,7 +40,7 @@ function AdjustmentRow({ label, adjustment, onChange, max = 100 }: { label: stri
   return (
     <div className="glass-setting-row">
       <div className="flex items-center justify-between gap-3 min-h-8">
-        <span className="text-xs text-[#d1d1d6]">{label}</span>
+        <span className="text-xs text-[var(--ink)]">{label}</span>
         <Toggle ariaLabel={label} checked={adjustment.enabled} onChange={(v) => onChange({ ...adjustment, enabled: v })} />
       </div>
       {adjustment.enabled && (
@@ -72,52 +73,39 @@ export function LiquidGlassSection() {
       Object.entries(ADVANCED_RESET).some(([key, value]) => effects[key as keyof LayerEffects] !== value);
   });
 
+  const shadowKind = !lg.shadow.enabled ? 'off' : (lg.shadow.type ?? 'neutral');
+  const toggleField = (label: string, adj: Adjustment, onChange: (a: Adjustment) => void, max = 100) => (
+    <>
+      <Toggle ariaLabel={label} checked={adj.enabled} onChange={(v) => onChange({ ...adj, enabled: v })} />
+      <Field ariaLabel={`${label} amount`} value={adj.value} onChange={(v) => onChange({ ...adj, value: v, enabled: true })} min={0} max={max} unit="%" disabled={!adj.enabled} />
+    </>
+  );
+
   return (
-    <div className="glass-settings border-b border-white/[0.07] pb-5">
-      <div className="flex items-center justify-between px-3 py-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-[#ebebf5]">Liquid Glass</span>
+    <>
+      <Section
+        title="Liquid Glass"
+        scope={
+          <Select ariaLabel="Apply glass changes to" value={lg.mode} onChange={(v) => update({ mode: v as 'individual' | 'all' })}
+            options={[{ value: 'individual', label: 'This Layer' }, { value: 'all', label: 'All Layers' }]} className="ic-select ic-scope-select" />
+        }
+      >
+        <Row icon={Drop} label="Liquid Glass">
           <Toggle ariaLabel="Liquid Glass" checked={lg.enabled} onChange={(v) => update({ enabled: v })} />
-        </div>
-        <span className="text-2xs text-[#636366] bg-white/[0.07] px-1.5 py-0.5 rounded">
-          {lg.mode === 'all' ? 'All layers' : 'This layer'}
-        </span>
-      </div>
-
-      {lg.enabled && (
-        <div className="px-3 space-y-3">
-          <div className="space-y-2">
-            <span className="glass-setting-caption">Apply changes to</span>
-            <div className="glass-segments" role="group" aria-label="Apply glass changes to">
-              {(['individual', 'all'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={lg.mode === m}
-                  onClick={() => update({ mode: m })}
-                >
-                  {m === 'individual' ? 'This layer' : 'All layers'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="glass-setting-group">
-            <div className="glass-setting-row flex items-center justify-between gap-3 min-h-9">
-              <span className="text-xs text-[#d1d1d6]">Specular</span>
-              <Select
-                ariaLabel="Specular"
-                className="w-28"
+        </Row>
+        {lg.enabled && (
+          <>
+            <Row icon={Sparkle} label="Specular">
+              <Select ariaLabel="Specular" className="ic-select"
                 value={lg.specular === false ? 'off' : lg.specular === true ? 'automatic' : lg.specular}
                 options={SPECULAR_OPTIONS}
-                onChange={(v) => update({ specular: v === 'off' ? false : v === 'automatic' ? true : v as 'inside' | 'outside' })}
-              />
-            </div>
-            <div className="glass-setting-row">
-              <div className="flex items-center justify-between gap-3 min-h-8">
-                <span className="text-xs text-[#d1d1d6]">Refraction</span>
-                <Toggle ariaLabel="Refraction" checked={refractionOn} onChange={(v) => update({ refraction: { enabled: v } })} />
-              </div>
+                onChange={(v) => update({ specular: v === 'off' ? false : v === 'automatic' ? true : v as 'inside' | 'outside' })} />
+            </Row>
+            <Row icon={DotsNine} label="Blur">{toggleField('Blur', lg.blur, (a) => update({ blur: a }))}</Row>
+            <Row icon={Waves} label="Refraction">
+              <Toggle ariaLabel="Refraction" checked={refractionOn} onChange={(v) => update({ refraction: { enabled: v } })} />
+            </Row>
+            <div className="ic-row ic-row-pad">
               <RefractionPad
                 strength={fx.refraction}
                 height={toHeight(fx.bevel)}
@@ -130,22 +118,30 @@ export function LiquidGlassSection() {
                 }}
               />
             </div>
-            <AdjustmentRow label="Blur" adjustment={lg.blur} onChange={(a) => update({ blur: a })} />
-            <AdjustmentRow label="Translucency" adjustment={lg.translucency} onChange={(a) => update({ translucency: a })} />
-            <AdjustmentRow label="Shadow" adjustment={lg.shadow} onChange={(a) => update({ shadow: { ...lg.shadow, ...a } })} max={200} />
-          </div>
+            <Row icon={Rectangle} label="Translucency">{toggleField('Translucency', lg.translucency, (a) => update({ translucency: a }))}</Row>
+            <Row icon={SelectionBackground} label="Shadow">
+              <Select ariaLabel="Shadow" className="ic-select" value={shadowKind}
+                options={[{ value: 'off', label: 'Off' }, { value: 'neutral', label: 'Neutral' }, { value: 'chromatic', label: 'Chromatic' }]}
+                onChange={(v) => update({ shadow: v === 'off' ? { ...lg.shadow, enabled: false } : { ...lg.shadow, enabled: true, type: v as 'neutral' | 'chromatic' } })} />
+              <Field ariaLabel="Shadow amount" value={lg.shadow.value} onChange={(v) => update({ shadow: { ...lg.shadow, value: v, enabled: true } })} min={0} max={200} unit="%" disabled={!lg.shadow.enabled} />
+            </Row>
+          </>
+        )}
+      </Section>
 
+      {lg.enabled && (
+        <div className="glass-settings ic-advanced">
           <div className="glass-advanced-header">
             <button
               type="button"
               onClick={() => $showAdvancedGlass.set(!showAdvanced)}
               aria-expanded={showAdvanced}
               aria-controls="advanced-glass-controls"
-              className="flex flex-1 items-center gap-2 min-h-9 text-xs font-semibold text-[#f2f2f7]"
+              className="flex flex-1 items-center gap-2 min-h-9 text-xs font-semibold text-[var(--ink)]"
             >
               <SlidersHorizontal size={16} className="text-[#64a8ff]" aria-hidden="true" />
               Advanced
-              <CaretDown size={10} weight="bold" aria-hidden="true" className={`ml-auto text-[#98989f] ${showAdvanced ? '' : '-rotate-90'}`} />
+              <CaretDown size={10} weight="bold" aria-hidden="true" className={`ml-auto text-[var(--ink-2)] ${showAdvanced ? '' : '-rotate-90'}`} />
             </button>
             {showAdvanced && (
               <button
@@ -199,6 +195,6 @@ export function LiquidGlassSection() {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

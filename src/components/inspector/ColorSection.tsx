@@ -2,7 +2,9 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, updateLayer, updateLayerFill } from '../../store/iconStore';
 import { $selectedLayerId } from '../../store/uiStore';
-import { Slider } from '../ui/Slider';
+import { CircleHalfTilt, Intersect, PaintBucket } from '@phosphor-icons/react';
+import { Section, Row, Field } from '../ui/Rows';
+import { $appearanceMode } from '../../store/uiStore';
 import { Select } from '../ui/Select';
 import { ColorPicker } from '../ui/ColorPicker';
 import type { BlendMode, FillConfig } from '../../types/index';
@@ -35,7 +37,7 @@ const BLEND_MODES: { value: BlendMode; label: string }[] = [
 ];
 
 const FILL_TYPES = [
-  { value: 'none', label: 'None' },
+  { value: 'none', label: 'Automatic' },
   { value: 'solid', label: 'Solid' },
   { value: 'gradient', label: 'Gradient' },
 ];
@@ -45,6 +47,7 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 export function ColorSection() {
   const selectedId = useStore($selectedLayerId);
   const layers = useStore($layers);
+  const mode = useStore($appearanceMode);
   const layer = layers.find((l) => l.id === selectedId);
 
   const [localSolidColor, setLocalSolidColor] = useState<string>('#ffffff');
@@ -92,114 +95,48 @@ export function ColorSection() {
 
   const fill = layer.fill;
 
+  const hexInput = (value: string, onChange: (v: string) => void, label: string) => (
+    <input type="text" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="ic-hex" spellCheck={false} />
+  );
+  const setFillType = (v: string) => {
+    if (v === 'none') updateLayerFill(layer.id, { type: 'none' });
+    else if (v === 'solid') { setLocalSolidColor('#ffffff'); updateLayerFill(layer.id, { type: 'solid', color: '#ffffff' }); }
+    else {
+      const initialStops = [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#000000' }];
+      setLocalStops(initialStops);
+      updateLayerFill(layer.id, { type: 'gradient', stops: initialStops, angle: 90 });
+    }
+  };
+
   return (
-    <div className="border-b border-white/[0.07] pb-5">
-      <div className="flex items-center justify-between px-3 py-3">
-        <span className="text-xs font-semibold text-[#ebebf5]">Color</span>
-        <span className="text-2xs text-[#636366] bg-white/[0.07] px-1.5 py-0.5 rounded">All</span>
-      </div>
-
-      <div className="px-3 space-y-3">
-        <Slider
-          layout="stacked"
-          label="Opacity"
-          value={layer.opacity}
-          onChange={(v) => updateLayer(layer.id, { opacity: v })}
-          min={0}
-          max={100}
-        />
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[#636366] w-16 shrink-0">Blend</span>
-          <Select
-            ariaLabel="Layer blend mode"
-            value={layer.blendMode}
-            onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })}
-            options={BLEND_MODES}
-            className="flex-1"
-          />
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-[#636366] w-16 shrink-0">Fill</span>
-            <Select
-              ariaLabel="Fill type"
-              value={fill.type}
-              onChange={(v) => {
-                if (v === 'none') updateLayerFill(layer.id, { type: 'none' });
-                else if (v === 'solid') {
-                  setLocalSolidColor('#ffffff');
-                  updateLayerFill(layer.id, { type: 'solid', color: '#ffffff' });
-                }
-                else {
-                  const initialStops = [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#000000' }];
-                  setLocalStops(initialStops);
-                  updateLayerFill(layer.id, {
-                    type: 'gradient',
-                    stops: initialStops,
-                    angle: 90,
-                  });
-                }
-              }}
-              options={FILL_TYPES}
-              className="flex-1"
-            />
-          </div>
-
-          {fill.type === 'solid' && (
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs text-[#636366] w-16 shrink-0">Color</span>
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <ColorPicker label="Fill color" value={localSolidColor} onChange={setLocalSolidColor} />
-                <input
-                  type="text"
-                  aria-label="Fill hex color"
-                  value={localSolidColor}
-                  onChange={(e) => setLocalSolidColor(e.target.value)}
-                  className="min-w-0 flex-1 text-xs bg-white/[0.06] border border-white/[0.08] rounded-md px-1.5 py-0.5 text-[#ebebf5] focus:outline-hidden focus:border-[#0a84ff]"
-                />
-              </div>
-            </div>
-          )}
-
-          {fill.type === 'gradient' && 'stops' in fill && (
-            <div className="space-y-1.5">
-              <div
-                className="w-full h-4 rounded-md"
-                style={{ background: `linear-gradient(90deg, ${(localStops[0]?.color ?? '#fff')}, ${(localStops[1]?.color ?? '#000')})` }}
-              />
-              {[0, 1].map((i) => {
-                const stop = localStops[i] ?? { offset: i, color: i === 0 ? '#ffffff' : '#000000' };
-                return (
-                  <div key={i} className="flex items-center gap-2 min-w-0">
-                    <ColorPicker
-                      label={`Gradient color ${i + 1}`}
-                      value={stop.color}
-                      onChange={(hex) => {
-                        const newStops = [...localStops];
-                        newStops[i] = { ...newStops[i], color: hex };
-                        setLocalStops(newStops);
-                      }}
-                    />
-                    <input
-                      type="text"
-                      aria-label={`Gradient hex color ${i + 1}`}
-                      value={stop.color}
-                      onChange={(e) => {
-                        const newStops = [...localStops];
-                        newStops[i] = { ...newStops[i], color: e.target.value };
-                        setLocalStops(newStops);
-                      }}
-                      className="flex-1 min-w-0 text-xs bg-white/[0.06] border border-white/[0.08] rounded-md px-1.5 py-0.5 text-[#ebebf5] focus:outline-hidden focus:border-[#0a84ff]"
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <Section title="Color" scope={MODE_LABEL[mode]}>
+      <Row icon={CircleHalfTilt} label="Opacity">
+        <Field ariaLabel="Opacity" value={layer.opacity} onChange={(v) => updateLayer(layer.id, { opacity: v })} min={0} max={100} unit="%" />
+      </Row>
+      <Row icon={Intersect} label="Blend Mode">
+        <Select ariaLabel="Layer blend mode" value={layer.blendMode} onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })} options={BLEND_MODES} className="ic-select" />
+      </Row>
+      <Row icon={PaintBucket} label="Fill">
+        <Select ariaLabel="Fill type" value={fill.type} onChange={setFillType} options={FILL_TYPES} className="ic-select" />
+      </Row>
+      {fill.type === 'solid' && (
+        <Row label="Color" sub>
+          <ColorPicker label="Fill color" value={localSolidColor} onChange={setLocalSolidColor} />
+          {hexInput(localSolidColor, setLocalSolidColor, 'Fill hex color')}
+        </Row>
+      )}
+      {fill.type === 'gradient' && 'stops' in fill && [0, 1].map((i) => {
+        const stop = localStops[i] ?? { offset: i, color: i === 0 ? '#ffffff' : '#000000' };
+        const set = (hex: string) => { const next = [...localStops]; next[i] = { ...next[i], color: hex }; setLocalStops(next); };
+        return (
+          <Row key={i} label={i === 0 ? 'Start' : 'End'} sub>
+            <ColorPicker label={`Gradient color ${i + 1}`} value={stop.color} onChange={set} />
+            {hexInput(stop.color, set, `Gradient hex color ${i + 1}`)}
+          </Row>
+        );
+      })}
+    </Section>
   );
 }
+
+const MODE_LABEL: Record<string, string> = { default: 'Default', dark: 'Dark', clear: 'Clear Light', clearDark: 'Clear Dark' };

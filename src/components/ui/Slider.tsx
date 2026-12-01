@@ -70,9 +70,9 @@ export function Slider({
 
   return (
     <div className={`${layout === 'stacked' ? 'glass-slider' : 'flex items-center gap-2'} ${disabled ? 'opacity-40' : ''}`}>
-      {label && <label htmlFor={id} className="text-xs text-[#636366] w-16 shrink-0">{label}</label>}
+      {label && <label htmlFor={id} className="text-xs text-[var(--ink-2)] w-16 shrink-0">{label}</label>}
       <div className="glass-slider-track flex-1 relative h-4 flex items-center">
-        <div className="w-full h-1 rounded-full bg-white/[0.12]">
+        <div className="w-full h-1 rounded-full bg-[var(--fill-2)]">
           <div className="h-1 rounded-full bg-[#0a84ff]" style={{ width: `${pct}%` }} />
         </div>
         <div
@@ -111,9 +111,9 @@ export function Slider({
             if (e.key === 'Enter') commit((e.target as HTMLInputElement).value);
             if (e.key === 'Escape') setInputVal(String(safeValue));
           }}
-          className="w-10 text-xs text-right bg-white/[0.06] border border-white/[0.08] rounded px-1 py-0.5 text-[#ebebf5] focus:outline-hidden focus:border-[#0a84ff]"
+          className="w-10 text-xs text-right bg-[var(--fill)] border border-[var(--sep)] rounded px-1 py-0.5 text-[var(--ink)] focus:outline-hidden focus:border-[#0a84ff]"
         />
-        {unit && <span className="text-xs text-[#636366] w-3">{unit}</span>}
+        {unit && <span className="text-xs text-[var(--ink-2)] w-3">{unit}</span>}
       </div>
     </div>
   );

@@ -213,14 +213,14 @@ export function BackgroundControls() {
 
   return (
     <div>
-      <div className="flex border-b border-white/[0.06]">
+      <div className="flex border-b border-[var(--sep)]">
         <button
           type="button"
           aria-pressed={localBgType === 'preset'}
           className={`flex-1 text-[11px] font-semibold py-2 transition-all ${
             localBgType === 'preset'
-              ? 'text-white border-b-2 border-[#0a84ff]'
-              : 'text-white/35 hover:text-white/60'
+              ? 'text-[var(--ink)] border-b-2 border-[#0a84ff]'
+              : 'text-[var(--ink-3)] hover:text-[var(--ink-2)]'
           }`}
           style={{ marginBottom: localBgType === 'preset' ? -1 : 0 }}
           onClick={() => {
@@ -236,8 +236,8 @@ export function BackgroundControls() {
           aria-pressed={localBgType === 'custom'}
           className={`flex-1 text-[11px] font-semibold py-2 transition-all ${
             localBgType === 'custom'
-              ? 'text-white border-b-2 border-[#0a84ff]'
-              : 'text-white/35 hover:text-white/60'
+              ? 'text-[var(--ink)] border-b-2 border-[#0a84ff]'
+              : 'text-[var(--ink-3)] hover:text-[var(--ink-2)]'
           }`}
           style={{ marginBottom: localBgType === 'custom' ? -1 : 0 }}
           onClick={() => {
@@ -267,7 +267,7 @@ export function BackgroundControls() {
               className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none rounded-[10px]"
               style={{ background: 'rgba(0,0,0,0.35)' }}
             >
-              <span className="text-[10px] text-white font-medium">Custom color</span>
+              <span className="text-[10px] text-[var(--ink)] font-medium">Custom color</span>
             </span>
           </ColorPicker>
 
@@ -351,7 +351,7 @@ export function BackgroundControls() {
                     aria-label={`Gradient hex color ${i + 1}`}
                     value={stop.color.toUpperCase()}
                     onChange={(e) => handleStopChange(i, e.target.value)}
-                    className="flex-1 min-w-0 text-xs bg-[#1a1a1c] border border-white/[0.08] rounded-[6px] px-2 py-1.5 text-[#ebebf5] focus:outline-hidden focus:border-[#0a84ff] font-mono"
+                    className="flex-1 min-w-0 text-xs bg-[var(--control)] border border-[var(--sep)] rounded-[6px] px-2 py-1.5 text-[var(--ink)] focus:outline-hidden focus:border-[#0a84ff] font-mono"
                   />
                 </div>
               );

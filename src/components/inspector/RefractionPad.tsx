@@ -100,13 +100,13 @@ export function RefractionPad({ strength, height, dimmed, onChange }: {
           const d = (e.shiftKey ? 10 : 1) * dir;
           onChange(axis === 'strength' ? { strength: clamp(strength + d, -100, 100) } : { height: clamp(height + d, 0, 100) });
         }}
-        className={`relative h-28 rounded-[10px] bg-white/[0.05] border border-white/[0.08] cursor-crosshair touch-none select-none ${dimmed ? 'opacity-50' : ''}`}
+        className={`relative h-28 rounded-[10px] bg-[var(--fill)] border border-[var(--sep)] cursor-crosshair touch-none select-none ${dimmed ? 'opacity-50' : ''}`}
       >
         {HEIGHT_TICKS.map((h) => (
           <span
             key={`h${h}`}
             aria-hidden="true"
-            className={`absolute left-1/2 h-px -translate-x-1/2 -translate-y-1/2 ${h === RESET.height ? 'w-3 bg-white/45' : 'w-1.5 bg-white/20'}`}
+            className={`absolute left-1/2 h-px -translate-x-1/2 -translate-y-1/2 ${h === RESET.height ? 'w-3 bg-[var(--ink-3)]' : 'w-1.5 bg-[var(--sep)]'}`}
             style={{ top: along(1 - h / 100) }}
           />
         ))}
@@ -114,7 +114,7 @@ export function RefractionPad({ strength, height, dimmed, onChange }: {
           <span
             key={`s${s}`}
             aria-hidden="true"
-            className={`absolute bottom-0 w-px -translate-x-1/2 ${s === RESET.strength ? 'h-2 bg-white/45' : s % 50 === 0 ? 'h-1.5 bg-white/30' : 'h-1 bg-white/20'}`}
+            className={`absolute bottom-0 w-px -translate-x-1/2 ${s === RESET.strength ? 'h-2 bg-[var(--ink-3)]' : s % 50 === 0 ? 'h-1.5 bg-[var(--sep)]' : 'h-1 bg-[var(--sep)]'}`}
             style={{ left: along((s + 100) / 200) }}
           />
         ))}
@@ -125,8 +125,8 @@ export function RefractionPad({ strength, height, dimmed, onChange }: {
         />
       </div>
       <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-        <span className="text-2xs text-[#a1a1aa]">Strength</span>
-        <span className="text-2xs text-[#a1a1aa]">Height</span>
+        <span className="text-2xs text-[var(--ink-2)]">Strength</span>
+        <span className="text-2xs text-[var(--ink-2)]">Height</span>
         <NumberInput ariaLabel="Refraction strength" className="min-w-0" value={strength} onChange={(v) => onChange({ strength: v })} min={-100} max={100} unit="%" />
         <NumberInput ariaLabel="Refraction height" className="min-w-0" value={height} onChange={(v) => onChange({ height: v })} min={0} max={100} unit="%" />
       </div>

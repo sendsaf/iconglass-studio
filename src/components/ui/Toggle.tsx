@@ -26,7 +26,7 @@ export function Toggle({ checked, onChange, label, disabled, size = 'sm', ariaLa
     >
       <span
         aria-hidden="true"
-        className={`relative rounded-full transition-colors duration-200 ${checked ? 'bg-[#0a84ff]' : 'bg-white/[0.14]'}`}
+        className={`relative rounded-full transition-colors duration-200 ${checked ? 'bg-[#0a84ff]' : 'bg-[var(--fill-2)]'}`}
         style={{ width: trackW, height: trackH, flexShrink: 0 }}
       >
         <span
@@ -40,7 +40,7 @@ export function Toggle({ checked, onChange, label, disabled, size = 'sm', ariaLa
           }}
         />
       </span>
-      {label && <span className="text-xs text-[#ebebf5]">{label}</span>}
+      {label && <span className="text-xs text-[var(--ink)]">{label}</span>}
     </button>
   );
 }

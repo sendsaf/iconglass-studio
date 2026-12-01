@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
-import { CaretDown, Check, Sun, MagnifyingGlass, DownloadSimple } from '@phosphor-icons/react';
+import { CaretDown, Check, Sun, MagnifyingGlass, Export as ExportIcon, SidebarSimple, GridFour } from '@phosphor-icons/react';
 import type { ExportOptions } from '../../engine/IconRenderer';
 import { downloadIconDocument, importIconDocument } from '../../engine/IconDocument';
 import { BackgroundControls } from '../inspector/BackgroundControls';
@@ -11,7 +11,15 @@ import {
 import {
   $lightAngle, $zoom, setLightAngle, setZoom, ZOOM_LEVELS,
   LIGHT_ANGLE_LEVELS, LIGHT_ANGLE_LABELS,
+  $sidebarOpen, $canvasBackdrop, $showGrid, $gridStyle, type CanvasBackdrop,
 } from '../../store/uiStore';
+import { undo, redo } from '../../store/iconStore';
+
+const BACKDROPS: { value: CanvasBackdrop; label: string }[] = [
+  { value: 'light', label: 'Light canvas' },
+  { value: 'dark', label: 'Dark canvas' },
+  { value: 'wallpaper', label: 'Wallpaper canvas' },
+];
 
 function toDisplayAngle(a: number): number {
   return ((90 - a + 540) % 360) - 180;
@@ -30,7 +38,7 @@ const EXPORT_OPTIONS: ExportOptions[] = [
   { format: 'png',  size: 1024, allModes: true },
 ];
 const FORMAT_LABEL: Record<ExportOptions['format'], string> = { png: 'PNG', jpeg: 'JPEG' };
-type ToolbarPopover = 'background' | 'light' | 'zoom' | 'export';
+type ToolbarPopover = 'background' | 'light' | 'zoom' | 'export' | 'grid';
 
 function exportLabel(opt: ExportOptions): string {
   if (opt.clipboard) return 'Copy PNG';
@@ -45,6 +53,11 @@ export function TopToolbar() {
   const lightAngle  = useStore($lightAngle);
   const zoom        = useStore($zoom);
   const bg          = useStore($background);
+  const sidebarOpen = useStore($sidebarOpen);
+  const backdrop    = useStore($canvasBackdrop);
+  const showGrid    = useStore($showGrid);
+  const gridStyle   = useStore($gridStyle);
+  const gridMenuRef = useRef<HTMLDivElement>(null);
 
   const [openPopover, setOpenPopover] = useState<ToolbarPopover | null>(null);
   const [editingName,    setEditingName]   = useState(false);
@@ -58,7 +71,7 @@ export function TopToolbar() {
 
   useEffect(() => {
     if (!openPopover) return;
-    const refs = { background: bgPickerRef, zoom: zoomMenuRef, light: lightMenuRef, export: exportMenuRef };
+    const refs = { background: bgPickerRef, zoom: zoomMenuRef, light: lightMenuRef, export: exportMenuRef, grid: gridMenuRef };
     const container = refs[openPopover].current;
     const popover = container?.querySelector<HTMLElement>('.editor-popover');
     const selected = popover?.querySelector<HTMLElement>('[aria-checked="true"]');
@@ -116,6 +129,28 @@ export function TopToolbar() {
       window.alert(err instanceof Error ? err.message : String(err));
     }
   };
+
+  // Commands from the desktop app's menu bar (File, Edit, View).
+  useEffect(() => {
+    const run = (command: string) => {
+      if (command === 'open-icon') openIconRef.current?.click();
+      else if (command === 'save-icon') exportIconFile();
+      else if (command === 'export-png') exportAs(DEFAULT_EXPORT);
+      else if (command === 'export-all') exportAs({ format: 'png', size: 1024, allModes: true });
+      else if (command === 'undo') undo();
+      else if (command === 'redo') redo();
+      else if (command === 'toggle-sidebar') $sidebarOpen.set(!$sidebarOpen.get());
+      else if (command === 'toggle-grid') $showGrid.set(!$showGrid.get());
+      else if (command === 'zoom-in') setZoom(ZOOM_LEVELS.find((z) => z > $zoom.get()) ?? $zoom.get());
+      else if (command === 'zoom-out') setZoom([...ZOOM_LEVELS].reverse().find((z) => z < $zoom.get()) ?? $zoom.get());
+      else if (command === 'zoom-actual') setZoom(100);
+    };
+    window.iconglass?.onMenu(run);
+    const onEvent = (e: Event) => run((e as CustomEvent<string>).detail);
+    window.addEventListener('ic-menu', onEvent);
+    return () => window.removeEventListener('ic-menu', onEvent);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const commitName = () => { setIconName(nameInput); setEditingName(false); };
   const cancelName = () => setEditingName(false);
@@ -197,6 +232,11 @@ export function TopToolbar() {
       onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpenPopover(null); }}
     >
       <div className="editor-document">
+        {!sidebarOpen && (
+          <button type="button" className="ic-icon-btn" aria-label="Show sidebar" title="Show sidebar" onClick={() => $sidebarOpen.set(true)}>
+            <SidebarSimple size={17} />
+          </button>
+        )}
         {editingName ? (
           <input
             autoFocus
@@ -221,13 +261,39 @@ export function TopToolbar() {
             title="Double-click to rename"
             className="editor-document-name"
           >
-            {name}
+            {name}.icon
           </button>
         )}
         {modified && <span className="editor-document-modified" title="Unsaved changes" />}
       </div>
 
       <div className="editor-toolbar-tools">
+        <div className="ic-backdrops" role="radiogroup" aria-label="Canvas">
+          {BACKDROPS.map((b) => (
+            <button key={b.value} type="button" role="radio" aria-checked={backdrop === b.value} aria-label={b.label} title={b.label}
+              className={`ic-backdrop-swatch ic-backdrop-${b.value}`} onClick={() => $canvasBackdrop.set(b.value)} />
+          ))}
+        </div>
+        <div ref={gridMenuRef} className="relative editor-tool-group">
+          <button type="button" className="editor-tool-button" aria-pressed={showGrid} title="Icon grid" aria-label="Icon grid" onClick={() => $showGrid.set(!showGrid)}>
+            <GridFour size={16} />
+          </button>
+          <button type="button" className="editor-tool-button ic-caret" aria-label="Grid style" aria-haspopup="menu" aria-expanded={openPopover === 'grid'} onClick={() => togglePopover('grid')}>
+            <CaretDown size={10} weight="bold" className="editor-chevron" />
+          </button>
+          {openPopover === 'grid' && (
+            <div role="menu" aria-label="Grid" className="editor-popover editor-menu right-0" onKeyDown={handleMenuKeyDown}>
+              <button role="menuitemcheckbox" aria-checked={showGrid} tabIndex={-1} className="editor-menu-item" onClick={() => { $showGrid.set(!showGrid); setOpenPopover(null); }}>
+                <Check size={13} weight="bold" className={showGrid ? '' : 'invisible'} /><span>Show Grid</span><span className="editor-menu-detail">Ctrl Alt G</span>
+              </button>
+              {(['light', 'dark'] as const).map((g) => (
+                <button key={g} role="menuitemradio" aria-checked={gridStyle === g} tabIndex={-1} className={`editor-menu-item ${g === 'light' ? 'editor-menu-separated' : ''}`} onClick={() => { $gridStyle.set(g); $showGrid.set(true); setOpenPopover(null); }}>
+                  <Check size={13} weight="bold" className={gridStyle === g ? '' : 'invisible'} /><span>{g === 'light' ? 'Light Lines' : 'Dark Lines'}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div ref={bgPickerRef} className="editor-background relative">
           <button
             onClick={() => togglePopover('background')}
@@ -328,7 +394,7 @@ export function TopToolbar() {
         <div ref={exportMenuRef} className="relative">
           <div className="editor-export">
             <button onClick={() => exportAs(DEFAULT_EXPORT)} className="editor-export-action" title="Export PNG · 1024 × 1024">
-              <DownloadSimple size={16} aria-hidden="true" />
+              <ExportIcon size={16} aria-hidden="true" />
               Export
             </button>
             <button

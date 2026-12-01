@@ -4,7 +4,9 @@ import { inject } from '@vercel/analytics';
 import { AppLayout } from './components/layout/AppLayout';
 import { initPersistence } from './store/persistence';
 import { $persistenceEnabled } from './store/uiStore';
+import '@fontsource-variable/inter';
 import './styles/global.css';
+import './styles/apple.css';
 
 const agentMode = new URLSearchParams(location.search).has('agent');
 if (agentMode) {

@@ -69,14 +69,14 @@ export function NumberInput({
     <div className={`flex items-center gap-1.5 ${className}`}>
       {label && (
         <span
-          className="text-xs text-[#636366] cursor-ew-resize select-none"
+          className="text-xs text-[var(--ink-2)] cursor-ew-resize select-none"
           onMouseDown={handleDragStart}
           title="Drag to change"
         >
           {label}
         </span>
       )}
-      <div className="inspector-number-field flex items-center bg-white/[0.06] border border-white/[0.08] rounded-md overflow-hidden">
+      <div className="inspector-number-field flex items-center bg-[var(--fill)] border border-[var(--sep)] rounded-md overflow-hidden">
         <input
           aria-label={ariaLabel ?? label ?? unit}
           type="number"
@@ -85,11 +85,11 @@ export function NumberInput({
           max={max}
           step={step}
           onChange={(e) => { if (e.target.validity.badInput) return; onChange(clamp(Number(e.target.value))); }}
-          className="w-12 text-xs text-center bg-transparent text-[#ebebf5] focus:outline-hidden px-1 py-0.5"
+          className="w-12 text-xs text-center bg-transparent text-[var(--ink)] focus:outline-hidden px-1 py-0.5"
         />
         {unit && (
           <span
-            className="text-xs text-[#636366] pr-1.5 cursor-ew-resize select-none"
+            className="text-xs text-[var(--ink-2)] pr-1.5 cursor-ew-resize select-none"
             onMouseDown={handleDragStart}
             title="Drag to change"
           >

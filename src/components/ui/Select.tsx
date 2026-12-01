@@ -98,8 +98,8 @@ export function Select({ value, onChange, options, disabled, className = '', ari
           show();
         }}
         onBlur={(e) => { if (open) e.stopPropagation(); }}
-        className="editor-select flex w-full items-center justify-between gap-1 text-xs text-left bg-white/[0.06] border border-white/[0.08] rounded-md px-2 py-1
-          text-[#ebebf5] focus:outline-hidden focus-visible:border-[#0a84ff] disabled:opacity-40 disabled:cursor-not-allowed"
+        className="editor-select flex w-full items-center justify-between gap-1 text-xs text-left bg-[var(--fill)] border border-[var(--sep)] rounded-md px-2 py-1
+          text-[var(--ink)] focus:outline-hidden focus-visible:border-[#0a84ff] disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span className="truncate">{options[selectedIndex]?.label}</span>
         <CaretUpDown size={12} weight="bold" aria-hidden="true" className="editor-chevron shrink-0" />
