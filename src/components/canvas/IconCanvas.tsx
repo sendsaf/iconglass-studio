@@ -1,8 +1,8 @@
-import React, { useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
+import React, { useMemo, useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { $layers, $background, updateLayer, setHistoryGesture } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, $editingValue, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
-import { renderIconToCanvas, exportIcon, exportZip, type ExportOptions } from '../../engine/IconRenderer';
+import { $layers, $background, updateLayer, setHistoryGesture, setLayerVariant } from '../../store/iconStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, $editingValue, markEditing, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { renderIconToCanvas, exportIcon, exportZip, forWatch, WATCH_SCALE, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
 import { $fileDropZone } from '../useFileDrop';
@@ -168,6 +168,8 @@ export function IconCanvas() {
   const background = useStore($background);
   const mode = useStore($appearanceMode);
   const platform = useStore($platform);
+  // Layers as this platform draws them (watchOS: its own changes, scaled onto the 1088 canvas).
+  const shown = useMemo(() => (platform === 'watchOS' ? forWatch(layers) : layers), [layers, platform]);
   const tintHue = useStore($tintHue);
   const tintSat = useStore($tintSat);
   const lightAngle = useStore($lightAngle);
@@ -306,7 +308,7 @@ export function IconCanvas() {
     const target = e.currentTarget as HTMLDivElement;
 
     const alreadySelected = selectedLayerId
-      ? layers.find(l => l.id === selectedLayerId && l.visible && l.type !== 'group' && l.blobUrl)
+      ? shown.find(l => l.id === selectedLayerId && l.visible && l.type !== 'group' && l.blobUrl)
       : null;
 
     if (alreadySelected) {
@@ -331,7 +333,7 @@ export function IconCanvas() {
     }
 
     // Slow path: async hit test all visible layers
-    const visibleLayers = [...layers].filter((l) => l.visible && l.type !== 'group' && l.blobUrl)
+    const visibleLayers = [...shown].filter((l) => l.visible && l.type !== 'group' && l.blobUrl)
       .sort((a, b) => b.order - a.order);
 
     let hitId: string | null = null;
@@ -342,7 +344,7 @@ export function IconCanvas() {
 
     if (hitId) {
       selectLayer(hitId);
-      const layer = layers.find((l) => l.id === hitId)!;
+      const layer = shown.find((l) => l.id === hitId)!;
       try {
         target.setPointerCapture(e.pointerId);
       } catch {
@@ -362,7 +364,7 @@ export function IconCanvas() {
     } else {
       selectLayer(null);
     }
-  }, [layers, iconSize, hitTestLayer, selectedLayerId]);
+  }, [shown, iconSize, hitTestLayer, selectedLayerId]);
 
   const hoverRafRef = useRef(0);
   const iconAreaRef = useRef<HTMLDivElement>(null);
@@ -383,7 +385,7 @@ export function IconCanvas() {
         const rect = el.getBoundingClientRect();
         const nx = (clientX - rect.left) / iconSize;
         const ny = (clientY - rect.top) / iconSize;
-        const visibleLayers = [...layers]
+        const visibleLayers = [...shown]
           .filter((l) => l.visible && l.type !== 'group' && l.blobUrl)
           .sort((a, b) => b.order - a.order);
         let hitId: string | null = null;
@@ -400,6 +402,7 @@ export function IconCanvas() {
       if (Math.hypot(e.clientX - ds.startX, e.clientY - ds.startY) < 3) return; // px
       ds.moved = true;
     }
+    markEditing();
     // Convert pixel delta → layout units (percent of icon size)
     const SNAP_THRESHOLD = 8; // px
     let dx = ((e.clientX - ds.startX) / iconSize) * 100;
@@ -421,7 +424,7 @@ export function IconCanvas() {
     ds.pendingY = newY;
 
     if (outlineImgRef.current) {
-      const layer = layers.find(l => l.id === ds.layerId);
+      const layer = shown.find(l => l.id === ds.layerId);
       const scale = layer?.layout.scale ?? 100;
       outlineImgRef.current.style.transform =
         `translate(${(newX / 100) * iconSize}px, ${(newY / 100) * iconSize}px) scale(${scale / 100})`;
@@ -433,11 +436,18 @@ export function IconCanvas() {
         if (!dragState.current) return;
         const dragged = layers.find((l) => l.id === dragState.current!.layerId);
         if (!dragged) return;
-        updateLayer(dragged.id, { layout: { ...dragged.layout, x: dragState.current.pendingX, y: dragState.current.pendingY } });
+        const { pendingX, pendingY } = dragState.current;
+        if (platform === 'watchOS') {
+          // Drawn positions on watchOS are the layout × WATCH_SCALE; write back in layout units.
+          const own = dragged.platforms?.watchOS?.layout;
+          const next = { ...(own ?? dragged.layout), x: pendingX / WATCH_SCALE, y: pendingY / WATCH_SCALE };
+          if (own) setLayerVariant(dragged.id, 'watchOS', ['layout'], next);
+          else updateLayer(dragged.id, { layout: next });
+        } else updateLayer(dragged.id, { layout: { ...dragged.layout, x: pendingX, y: pendingY } });
         setHistoryGesture(true);
       });
     }
-  }, [layers, iconSize]);
+  }, [layers, shown, iconSize, platform]);
 
   const handleCanvasPointerUp = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const ds = dragState.current;
@@ -526,7 +536,7 @@ export function IconCanvas() {
 
         {(() => {
           const outlineId = hoveredLayerId ?? selectedLayerId;
-          const outlineLayer = outlineId ? layers.find((l) => l.id === outlineId) : null;
+          const outlineLayer = outlineId ? shown.find((l) => l.id === outlineId) : null;
           if (!outlineLayer?.blobUrl) return null;
           const isHover = outlineId === hoveredLayerId && outlineId !== selectedLayerId;
           const k = 100 / outlineLayer.layout.scale;

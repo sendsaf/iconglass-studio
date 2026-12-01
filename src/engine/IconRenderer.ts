@@ -917,7 +917,7 @@ function hashString(s: string): string {
 }
 
 /** Layers as watchOS draws them: watchOS changes applied, then everything scaled onto the 1088 canvas. */
-function forWatch(layers: Layer[]): Layer[] {
+export function forWatch(layers: Layer[]): Layer[] {
   return layers.map((l) => {
     const o = l.platforms?.watchOS;
     const layout = o?.layout ?? l.layout;
