@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util';
 import { dirname, resolve } from 'node:path';
 import { checkRecipe, errorJson, openSession, readIconFile, readJson, resolveSources, writeFiles } from './session.mjs';
 
-const USAGE = `Usage: liquid-composer <command> [options]
+const USAGE = `Usage: iconglass-studio <command> [options]
 
 Commands:
   apply <recipe.json>      Build the icon from a recipe and write its outputs

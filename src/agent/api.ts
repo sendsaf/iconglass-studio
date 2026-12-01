@@ -334,7 +334,7 @@ const api = {
 export type LiquidComposerApi = typeof api;
 
 declare global {
-  interface Window { liquidComposer?: LiquidComposerApi }
+  interface Window { iconglassStudio?: LiquidComposerApi }
 }
 
 async function openLink() {
@@ -353,6 +353,6 @@ async function openLink() {
 
 export function installAgentApi(restored: Promise<unknown>) {
   const ready = restored.then(openLink, openLink);
-  window.liquidComposer = { ...api, ready };
+  window.iconglassStudio = { ...api, ready };
   window.addEventListener('hashchange', () => ready.then(openLink));
 }

@@ -1,119 +1,162 @@
-# Iconglass Studio
+<p align="center">
+  <img src="public/icon-512.png" width="112" alt="Iconglass Studio app icon" />
+</p>
 
-An Icon Composer for the web and Linux: Liquid Glass app icons with layers, groups, per-appearance colours and real `.icon` files for Xcode.
+<h1 align="center">Iconglass Studio</h1>
 
-Built on [Liquid Composer](https://github.com/frontedu/liquid-composer) by Eddu (MIT). Iconglass Studio adds Icon Composer's window layout and look (full-height sidebar and inspector, grouped inspector rows, canvas backdrops, live appearance thumbnails, light and dark themes), Dark-only colour and opacity changes saved as `.icon` specializations, and a Linux desktop app.
+<p align="center">
+  A Liquid Glass app icon editor for the web and Linux.<br />
+  Layered artwork, per-appearance variants and <code>.icon</code> documents compatible with Apple Icon Composer.
+</p>
 
-## Run it
-
-- Web: `npm ci`, then `npm run dev` (or `npm run build` and serve `dist/`).
-- Linux app: `npm run dist:linux` builds three files in `release/`:
-  - `iconglass-studio-<version>-1.fc44.x86_64.rpm` for Fedora: `sudo dnf install ./release/iconglass-studio-*.rpm`, then open it from Activities. Remove with `sudo dnf remove iconglass-studio`.
-  - `Iconglass-Studio-<version>-x86_64.AppImage`: runs without installing.
-  - `Iconglass-Studio-<version>-x64.tar.gz`: a plain folder.
-  The RPM is built by `packaging/build-rpm.sh` with `rpmbuild` (Fedora package `rpm-build`), or alone with `npm run dist:rpm`.
-- Windows: `electron-builder --win` is configured but not tested yet.
-
-Shortcuts: Ctrl O open, Ctrl S save `.icon`, Ctrl E export PNG, Ctrl Shift E all appearances, Ctrl Z and Ctrl Shift Z undo and redo, Ctrl Alt S sidebar, Ctrl Alt G grid, Ctrl = and Ctrl - zoom.
+<p align="center">
+  <a href="https://github.com/sendsaf/iconglass-studio/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/sendsaf/iconglass-studio?sort=semver" /></a>
+  <a href="https://github.com/sendsaf/iconglass-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sendsaf/iconglass-studio/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg" /></a>
+</p>
 
 ---
 
-Original Liquid Composer README follows.
+Iconglass Studio renders Apple's Liquid Glass icon material in real time on a WebGL2 pipeline and edits the same document model as Icon Composer: groups of layers, glass properties per group, and value overrides per appearance (Default, Dark, Mono) and per platform (iOS · macOS, watchOS). Documents open and save as `.icon` packages, so a file made here builds in Xcode and reopens in Icon Composer.
 
-<p align="center">
-  <img src="public/icon-512.png" width="110" alt="Liquid Composer icon" />
-</p>
+It runs in any Chromium-based browser and as a native desktop app on Linux (RPM, AppImage, tarball). A Windows build target is configured but not yet supported.
 
-<h1 align="center">Liquid Composer</h1>
+> Iconglass Studio is an independent project. It is not affiliated with, endorsed by, or sponsored by Apple Inc. See [Trademarks](#trademarks).
 
-<p align="center">Design Liquid Glass app icons in the browser.</p>
+## Contents
 
-<p align="center"><a href="https://liquid-composer.vercel.app"><b>liquid-composer.vercel.app</b></a></p>
-
-<p align="center">
-  <a href="https://github.com/frontedu/liquid-composer/stargazers"><img src="https://img.shields.io/github/stars/frontedu/liquid-composer?style=flat&logo=github" alt="GitHub stars" /></a>
-  <a href="https://github.com/frontedu/liquid-composer/forks"><img src="https://img.shields.io/github/forks/frontedu/liquid-composer?style=flat&logo=github" alt="GitHub forks" /></a>
-  <a href="https://www.npmjs.com/package/liquid-composer"><img src="https://img.shields.io/npm/dt/liquid-composer?style=flat&logo=npm" alt="npm downloads" /></a>
-</p>
-
-Liquid Composer is a web recreation of Apple's Icon Composer that reproduces the Liquid Glass icon material of iOS 27 and Icon Composer 2. Drop in your artwork, stack it in layers, and the engine renders the glass in real time: light from above, highlights and dark edges that define each shape, refraction between layers, background blur, translucency and layer shadows, composited inside the iOS squircle.
-
-Rendering runs on a WebGL2 pipeline. A distance field of each layer's silhouette drives refraction and edge lighting; when Blur is on, two separable Gaussian passes blur everything beneath the layer, and the glass composite shader works in gamma-encoded sRGB, like Icon Composer. Without WebGL2 the app falls back to Canvas 2D: layers keep their shadow, translucency and edge lighting, but lose refraction and blur.
-
-## What's new for iOS 27
-
-- Light comes straight from above. The toolbar light-angle control remains as a preview tool and is not saved with the document
-- Highlights along the top and bottom edges, and dark edges that define the shape
-- Specular placement: Off, Automatic, Inside or Outside. Automatic picks Inside on bright icon backgrounds and Outside on dark ones and in the Clear appearances
-- Refraction with Strength and Height; a negative Strength bends the image the other way (inverse refraction)
-
-Highlights, refraction, translucency, blur and shadows follow the formulas and values of Icon Composer 27. The Advanced panel scales the highlights and adds dispersion and frostiness on top.
+- [Features](#features)
+- [Install](#install)
+- [Build from source](#build-from-source)
+- [Document compatibility](#document-compatibility)
+- [Automation (CLI and MCP)](#automation-cli-and-mcp)
+- [Architecture](#architecture)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [Trademarks](#trademarks)
+- [License](#license)
 
 ## Features
 
-- Layer-based editing with one level of groups, drag-and-drop reordering, inline rename, duplicate and undo/redo
-- SVG, PNG and JPEG import at the artwork's natural size on the 1024 pt canvas, as in Icon Composer; an SVG smaller than 256 pt is scaled up to the grid's outer circle, and artwork larger than the icon is scaled down to fit it. SVGs are re-rasterized at render resolution so edges stay crisp
-- Glass controls per layer, or applied to all layers at once: Specular placement, Refraction (Strength, Height), Blur, Translucency and Shadow
-- Advanced panel with Lens (Dispersion), Highlights (Light intensity, Top, Bottom, Edge definition) and Surface (Frostiness), with a reset
-- Per-layer opacity, blend mode, and solid or two-stop gradient fill
-- Default, Dark, Clear Light and Clear Dark appearances. The Tinted variants of iOS 27 are not implemented
-- Glass-on-glass compositing: each glass layer refracts the background and every layer painted beneath it
-- Background editor driven by hue, tint and brightness, or custom gradient stops
-- Apple icon grid overlay in light or dark lines, center snap guides, alpha-aware layer picking on canvas
-- Export as PNG at 4096, 2048, 1024, 512 or 256 px, or JPEG at 1024; sizes up to 1024 are supersampled. PNG · No Chiclet leaves out the background plate. Copy a 1024 PNG to the clipboard, or download all appearances as a ZIP with `Default/`, `Dark/`, `ClearLight/` and `ClearDark/` folders, each holding PNGs from 4096 to 256 px
-- Icon Composer documents: Export .icon and Open .icon in the export menu, as a zipped `.icon` package that opens in Icon Composer and Xcode. A document with refraction on or specular set to Inside or Outside needs Xcode 27, as Icon Composer 2 writes it; otherwise it also opens in Xcode 26
-- Work is autosaved in your browser (localStorage and IndexedDB). See the [privacy policy](https://liquid-composer.vercel.app/privacy)
-- Installable as an app from Chrome or Edge on Windows, Linux and macOS (Install in the address bar), with its own window, and it opens offline after the first visit
+**Document model**
+- Layers and up to one level of groups, with reorder, rename, duplicate, show and hide, copy and paste style.
+- Liquid Glass on the group: Mode (Individual or Combined), Specular (Off, Automatic, Inside, Outside), Blur, Refraction (strength and height pad), Translucency, Shadow (Neutral or Chromatic).
+- Per-layer Effects switch, Opacity, Blend Mode and Fill (Automatic, None, Solid, Gradient with on-canvas From and To handles).
+- Variants: every Color and Liquid Glass setting can vary for Dark and Mono; Composition (Visible, Image, Layout) can vary for watchOS. Each inspector section has an *All* scope that lists the customised values as sub-rows.
+- Icon background: Automatic (derived gradient), Solid or Gradient, with its own Dark and Mono variants.
 
-## Shortcuts
+**Preview**
+- Appearances: Default, Dark, and Mono with Clear Light, Clear Dark, Tinted Light and Tinted Dark (tint hue and saturation).
+- Platforms: iOS · macOS squircle and watchOS circle on the 1088 pt watch canvas.
+- Canvas backdrops: light, dark, built-in wallpaper, your desktop wallpaper (Linux, GNOME) or any picture.
+- Apple icon grid (light or dark lines), snap guides, continuous trackpad zoom up to 400 %.
 
-On a Mac, use `⌘` in place of `Ctrl`.
+**Output**
+- `.icon` open and save, with Dark specializations, group lighting and shadow kinds.
+- PNG at 256 to 4096 px, JPEG, PNG without the chiclet, all appearances as a ZIP, copy to clipboard.
 
-- `Ctrl+Z` undo, `Ctrl+Shift+Z` or `Ctrl+Y` redo
-- `Ctrl+D` duplicate, `Delete` remove, `F2` rename the focused layer
-- `Ctrl+C` / `Ctrl+X` / `Ctrl+V` copy, cut and paste layers (or paste an image)
-- Arrow keys move the selected layer by 1 pt, 10 pt with `Shift`; `Ctrl+↑` selects its group
-- `Ctrl+]` / `Ctrl+[` bring forward or send backward; `Ctrl+Alt+Shift+F` / `Ctrl+Alt+Shift+B` bring to front or send to back
-- `Ctrl+Alt+C` / `Ctrl+Alt+V` copy and paste style: glass, fill, opacity and blend mode
-- `Ctrl+Alt+G` toggle the icon grid
+**Editing**
+- Undo and redo, arrow-key nudge, number fields that accept expressions (`35*3`, `*2`), right-click Copy and Paste for a setting or a whole section, autosave.
 
-## Getting started
+The full feature list, with its parity status against Icon Composer, is in [docs/parity.md](docs/parity.md).
 
-Requires Node 22.12+.
+## Install
+
+### Fedora, RHEL and derivatives
+
+Download `iconglass-studio-<version>-1.x86_64.rpm` from the [latest release](https://github.com/sendsaf/iconglass-studio/releases/latest), then:
 
 ```sh
-npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build in dist/
+sudo dnf install ./iconglass-studio-*.rpm
 ```
 
-## Use with AI agents
+Update by installing the newer RPM the same way (`sudo dnf upgrade ./iconglass-studio-*.rpm`). Remove with `sudo dnf remove iconglass-studio`.
 
-Agents drive the same app and engine as the editor. An icon is a JSON recipe: background, layers top to bottom, glass settings and outputs. Applying a recipe replaces the document, and renders come from the WebGL2 engine in headless Chrome.
+### Any x86_64 Linux
+
+Download `Iconglass-Studio-<version>-x86_64.AppImage`, make it executable and run it:
 
 ```sh
-npx liquid-composer apply icon.json --out out/       # PNG, all-appearances zip or .icon, as the recipe asks
-npx liquid-composer render icon.json --size 512 --mode dark
-npx liquid-composer import App.icon --render 512
-npx liquid-composer validate icon.json
-npx liquid-composer schema
+chmod +x Iconglass-Studio-*.AppImage
+./Iconglass-Studio-*.AppImage
 ```
 
-Each command prints one JSON object with the written files, the document state and any warnings. Rendering uses your installed Google Chrome through playwright-core, on SwiftShader by default; pass `--gpu` to use the GPU. In a checkout, run `npm run build` once and use `npm run -s agent --` in place of `npx liquid-composer`.
+AppImages need FUSE 2 (`fuse-libs` on Fedora, `libfuse2` on Debian and Ubuntu). Without it, run with `--appimage-extract-and-run`. A plain `.tar.gz` is also published.
 
-- **MCP server, local.** `npx -y liquid-composer mcp` provides `liquid_apply`, `liquid_update`, `liquid_render`, `liquid_export`, `liquid_import_icon`, `liquid_state` and `liquid_schema`, and returns previews as images. With Claude Code: `claude mcp add liquid-composer -- npx -y liquid-composer mcp`
-- **MCP server, remote.** `https://liquid-composer.vercel.app/mcp` checks recipes and returns a link that opens the icon in your browser. The link carries the recipe in its URL fragment, so opening it does not send the recipe to the server; the MCP call itself keeps nothing. This server does not render. In Claude, add it under Customize → Connectors → Add custom connector, with no sign-in
-- **Skill.** `npx skills add frontedu/liquid-composer` teaches agents the recipe format and the workflow
-- **In the browser.** Every build exposes `window.liquidComposer` (`apply`, `update`, `render`, `export`, `state`, `schema`). Add `?agent` to the URL to turn off autosave, analytics and the offline cache
+### Browser
 
-## How it works
+Build the web app (below) and serve `dist/`. Chrome, Edge and other Chromium browsers can install it as an app from the address bar.
 
-The editor is Vite, React 19, Tailwind and Nanostores. The engine lives in `src/engine/`:
+## Build from source
 
-- `IconRenderer.ts` orchestrates compositing. It rasterizes each layer, draws its shadow, resolves the specular placement and hands each glass layer everything already painted below it
-- `LiquidGlass.ts` is the WebGL2 renderer: a jump-flood distance field of the layer's silhouette, ping-pong framebuffers for the blur (RGBA16F when supported, skipped when Blur is off), then the glass composite pass
-- `shaders/` holds the GLSL ES 3.00 sources. The composite pass computes refraction, dispersion, translucency and the edge highlights and dark edges
-- `glassContract.ts` holds the material constants: highlight table, refraction and blur limits, layer shadow
-- `IconDocument.ts` reads and writes Icon Composer `.icon` documents
+Requirements: Node.js 22.12 or later. Linux packages also need `rpm-build` for the RPM target.
 
-The agent API lives in `src/agent/`, the CLI and local MCP server in `scripts/agent/`, and the remote MCP endpoint in `api/mcp.ts`.
+```sh
+npm ci
+npm run dev            # web app with hot reload
+npm run build          # type-check and production web build in dist/
+npm run desktop        # build, then launch the desktop shell
+npm run dist:linux     # AppImage, tar.gz and RPM in release/
+```
+
+## Document compatibility
+
+`.icon` is the package format Icon Composer writes: an `icon.json` manifest plus an `Assets/` folder. Apple does not publish the schema; Iconglass Studio follows the empirically documented model in [peterpoliwoda/icon-composer-template](https://github.com/peterpoliwoda/icon-composer-template).
+
+| Area | Read | Write |
+|---|---|---|
+| Groups, layers, order, names, images (SVG, PNG, JPEG) | Yes | Yes |
+| Fill: solid, linear gradient, automatic gradient | Yes | Yes |
+| Group glass: lighting, specular, blur material, translucency, shadow kind and opacity, refractivity | Yes | Yes |
+| Dark specializations for layer fill, opacity, hidden | Yes | Yes |
+| Mono, tinted and watchOS specializations | Not yet | Not yet |
+| Supported platforms (Document inspector) | Not yet | Fixed value (iOS, macOS, watchOS) |
+
+Documents that use refraction or Inside/Outside specular need Xcode 27, as Icon Composer 2 writes them; others also open in Xcode 26.
+
+## Automation (CLI and MCP)
+
+The `iconglass-studio` CLI renders icons from a JSON recipe in headless Chrome and exposes the same operations as a local Model Context Protocol server.
+
+```sh
+npx iconglass-studio validate icon.json
+npx iconglass-studio apply icon.json --out out/
+npx iconglass-studio mcp            # stdio MCP server for agents
+```
+
+In the app, the same API is available as `window.iconglassStudio` (`apply`, `update`, `render`, `export`, `load`, `state`, `schema`). See [skills/iconglass-studio/SKILL.md](skills/iconglass-studio/SKILL.md) for the recipe format.
+
+## Architecture
+
+| Path | Responsibility |
+|---|---|
+| `src/engine/IconRenderer.ts` | Compositing: layer content, groups, Combined lighting, shadows, chiclet highlights, Clear and Tinted passes, mask and feather |
+| `src/engine/LiquidGlass.ts`, `src/engine/shaders/` | WebGL2 glass: jump-flood signed distance field, refraction, specular, dispersion, frost |
+| `src/engine/appearance.ts` | Resolves a layer for an appearance (Default, Dark, Mono) |
+| `src/engine/IconDocument.ts` | `.icon` reader and writer |
+| `src/store/` | Document state (nanostores), undo history, autosave (localStorage and IndexedDB) |
+| `src/components/inspector/` | Appearance inspector: scope pop-ups, variant sub-rows, settings |
+| `desktop/` | Electron shell: frameless window, app menu, `app://` file protocol, wallpaper bridge |
+| `packaging/` | RPM spec and build script |
+| `scripts/agent/` | CLI and MCP server |
+
+## Roadmap
+
+Open parity items are tracked in [docs/parity.md](docs/parity.md). Product directions beyond app icons are analysed in [docs/case-studies/feature-expansion.md](docs/case-studies/feature-expansion.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Security issues go through [SECURITY.md](SECURITY.md), not public issues.
+
+## Credits
+
+Iconglass Studio is a fork of [Liquid Composer](https://github.com/frontedu/liquid-composer) by Eddu, released under the MIT License. The rendering engine, document model and `.icon` support originate there. See [NOTICE](NOTICE) for third-party components.
+
+## Trademarks
+
+Apple, Icon Composer, Liquid Glass, Xcode, iOS, iPadOS, macOS and watchOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. They are used here only to describe compatibility. Iconglass Studio is not affiliated with or endorsed by Apple Inc. No Apple artwork, fonts or source code are included in this repository.
+
+## License
+
+[MIT](LICENSE)

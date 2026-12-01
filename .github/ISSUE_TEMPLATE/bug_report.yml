@@ -1,0 +1,42 @@
+name: Bug report
+description: Something renders or behaves incorrectly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Include a screenshot or screen recording for rendering issues.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Import ...\n2. Set ...\n3. Switch to ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: If this differs from Apple Icon Composer, describe what Icon Composer does.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where
+      options: [Linux RPM, Linux AppImage, Linux tar.gz, Browser]
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, desktop and GPU
+      placeholder: "Fedora 44, GNOME 49, Intel Iris Xe"

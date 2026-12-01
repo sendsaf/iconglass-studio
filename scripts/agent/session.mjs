@@ -149,10 +149,10 @@ export async function openSession({ target = 'dist', gpu = false, allowFallback 
     const url = new URL(server.url);
     url.searchParams.set('agent', '');
     await page.goto(url.href);
-    await page.waitForFunction(() => window.liquidComposer, null, { timeout: 30000 }).catch(() => {
-      throw new AgentError('no_agent_api', `${server.url} does not expose window.liquidComposer; rebuild it or check the URL`);
+    await page.waitForFunction(() => window.iconglassStudio, null, { timeout: 30000 }).catch(() => {
+      throw new AgentError('no_agent_api', `${server.url} does not expose window.iconglassStudio; rebuild it or check the URL`);
     });
-    const version = await page.evaluate(async () => { await window.liquidComposer.ready; return window.liquidComposer.version; });
+    const version = await page.evaluate(async () => { await window.iconglassStudio.ready; return window.iconglassStudio.version; });
     if (version !== API_VERSION) throw new AgentError('version_mismatch', `${server.url} speaks agent API v${version}, this CLI speaks v${API_VERSION}`);
     const renderer = await page.evaluate((mode) => {
       const gl = document.createElement('canvas').getContext('webgl2');
@@ -163,14 +163,14 @@ export async function openSession({ target = 'dist', gpu = false, allowFallback 
     const call = async (method, ...args) => {
       const result = await page.evaluate(async ([m, a]) => {
         try {
-          return { ok: true, value: await window.liquidComposer[m](...a) };
+          return { ok: true, value: await window.iconglassStudio[m](...a) };
         } catch (err) {
           return { ok: false, error: { code: err.code ?? 'internal', message: err.message, issues: err.issues } };
         }
       }, [method, args]);
       if (!result.ok) throw new AgentError(result.error.code, result.error.message, result.error.issues);
       if ((method === 'render' || method === 'export') && !allowFallback) {
-        const webgl = await page.evaluate(() => window.liquidComposer.state().webgl);
+        const webgl = await page.evaluate(() => window.iconglassStudio.state().webgl);
         if (webgl !== 'active') {
           throw new AgentError('webgl_unavailable', 'WebGL2 is not active, so the Canvas 2D fallback would render without refraction and blur; pass --allow-fallback to accept it');
         }

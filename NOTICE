@@ -1,0 +1,19 @@
+Iconglass Studio
+Copyright (c) 2026 Muhammed Safwan Thottoli
+
+This product is a fork of Liquid Composer
+  https://github.com/frontedu/liquid-composer
+  Copyright (c) 2026 Eddu, MIT License
+
+It bundles or depends on third-party software, each under its own licence, including:
+  React and React DOM (MIT), nanostores (MIT), Phosphor Icons (MIT), react-colorful (MIT),
+  fflate (MIT), zod (MIT), Tailwind CSS (MIT), Vite (MIT), Electron (MIT, includes Chromium
+  under BSD-3-Clause and other licences listed in LICENSES.chromium.html in each build),
+  Inter typeface via @fontsource-variable/inter (SIL Open Font License 1.1),
+  @modelcontextprotocol/sdk (MIT), playwright-core (Apache-2.0).
+
+The .icon document model follows the empirical reference in
+  https://github.com/peterpoliwoda/icon-composer-template
+
+Apple, Icon Composer, Liquid Glass, Xcode, iOS, iPadOS, macOS and watchOS are trademarks
+of Apple Inc. This project is not affiliated with or endorsed by Apple Inc.

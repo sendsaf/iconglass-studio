@@ -1,22 +1,23 @@
 {
   "name": "iconglass-studio",
   "type": "module",
-  "version": "0.2.4",
-  "description": "Iconglass Studio: an Icon Composer for the web and Linux. Liquid Glass app icons with layers, groups and .icon files. Built on Liquid Composer (MIT).",
+  "version": "0.3.0",
+  "description": "Liquid Glass app icon editor for the web and Linux, compatible with Apple Icon Composer .icon files.",
   "keywords": [
     "liquid-glass",
-    "icon-composer",
     "app-icon",
-    "icon",
-    "ios",
-    "cli",
-    "mcp",
-    "webgl"
+    "icon-editor",
+    "icon-composer",
+    "dot-icon",
+    "webgl2",
+    "electron",
+    "linux",
+    "mcp"
   ],
-  "homepage": "https://designedbysaf.site",
+  "homepage": "https://github.com/sendsaf/iconglass-studio#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/frontedu/liquid-composer.git"
+    "url": "git+https://github.com/sendsaf/iconglass-studio.git"
   },
   "license": "MIT",
   "author": {
@@ -24,7 +25,7 @@
     "email": "work@designedbysaf.site"
   },
   "bin": {
-    "liquid-composer": "scripts/agent/cli.mjs"
+    "iconglass-studio": "scripts/agent/cli.mjs"
   },
   "files": [
     "dist",
@@ -42,7 +43,8 @@
     "prepack": "npm run build",
     "desktop": "npm run build && electron .",
     "dist:linux": "npm run build && electron-builder --linux AppImage tar.gz && bash packaging/build-rpm.sh",
-    "dist:rpm": "bash packaging/build-rpm.sh"
+    "dist:rpm": "bash packaging/build-rpm.sh",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
@@ -110,5 +112,8 @@
       "icon": "public/icon-1024.png"
     }
   },
-  "desktopName": "iconglass-studio.desktop"
+  "desktopName": "iconglass-studio.desktop",
+  "bugs": {
+    "url": "https://github.com/sendsaf/iconglass-studio/issues"
+  }
 }

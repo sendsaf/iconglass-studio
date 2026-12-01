@@ -32,13 +32,11 @@ export async function startMcp(options) {
   ];
 
   const server = new McpServer({
-    name: 'liquid-composer',
-    title: 'Liquid Composer',
+    name: 'iconglass-studio',
+    title: 'Iconglass Studio',
     version: String(API_VERSION),
-    websiteUrl: 'https://liquid-composer.vercel.app',
-    icons: [{ src: 'https://liquid-composer.vercel.app/icon-512.png', mimeType: 'image/png', sizes: ['512x512'] }],
   }, {
-    instructions: `Liquid Composer renders Liquid Glass app icons (iOS 27, Icon Composer 2) in headless Chrome. Call liquid_schema once, build the icon with liquid_apply, look at the preview, refine with liquid_update or another liquid_apply, then write files with liquid_export.\n\n${GUIDE}`,
+    instructions: `Iconglass Studio renders Liquid Glass app icons (iOS 27, Icon Composer 2) in headless Chrome. Call liquid_schema once, build the icon with liquid_apply, look at the preview, refine with liquid_update or another liquid_apply, then write files with liquid_export.\n\n${GUIDE}`,
   });
 
   server.registerTool('liquid_schema', {

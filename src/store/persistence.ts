@@ -3,6 +3,7 @@ import { $layers, $background, $iconName, bgColorsFromHueTint } from './iconStor
 import { $appearanceMode, $zoom, setAppearanceMode, setZoom, $persistenceEnabled } from './uiStore';
 import type { Layer, LayerEffects, BackgroundConfig, AppearanceMode } from '../types/index';
 
+// Storage keys keep the upstream names so work saved before the fork still opens.
 const STORAGE_KEY = 'liquid-composer-state';
 const ASSET_DB_NAME = 'liquid-composer-assets';
 const ASSET_STORE_NAME = 'images';

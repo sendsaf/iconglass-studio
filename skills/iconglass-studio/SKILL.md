@@ -1,20 +1,19 @@
 ---
-name: liquid-composer
-description: Design Liquid Glass app icons (iOS 27, Icon Composer 2) with Liquid Composer. Builds layered icons from SVG, PNG or JPEG artwork, tunes the glass (specular, refraction, blur, translucency, shadow), renders previews to check the result and exports PNG or JPEG, an all-appearances zip or an Icon Composer .icon document. Use when the user wants an app icon, a Liquid Glass icon, an .icon file or icon exports.
+name: iconglass-studio
+description: Design Liquid Glass app icons (iOS 27, Icon Composer 2) with Iconglass Studio. Builds layered icons from SVG, PNG or JPEG artwork, tunes the glass (specular, refraction, blur, translucency, shadow), renders previews to check the result and exports PNG or JPEG, an all-appearances zip or an Icon Composer .icon document. Use when the user wants an app icon, a Liquid Glass icon, an .icon file or icon exports.
 ---
 
-# Liquid Composer
+# Iconglass Studio
 
-Liquid Composer is a web recreation of Apple's Icon Composer. Agents drive the same app people use: an icon is described by a **recipe** (JSON), applying a recipe replaces the document, and the engine renders it with WebGL2 exactly as the editor does.
+Iconglass Studio is a web recreation of Apple's Icon Composer. Agents drive the same app people use: an icon is described by a **recipe** (JSON), applying a recipe replaces the document, and the engine renders it with WebGL2 exactly as the editor does.
 
 ## Pick a route
 
 | You have | Use |
 | --- | --- |
-| Node 22.12+ and Google Chrome | CLI: `npx -y liquid-composer apply icon.json --out out/` |
-| The local MCP server (`npx -y liquid-composer mcp`) | `liquid_schema`, `liquid_apply`, `liquid_update`, `liquid_render`, `liquid_export`, `liquid_import_icon` |
-| Only the remote MCP server `https://liquid-composer.vercel.app/mcp` | `liquid_validate`, then `liquid_open`, and give the user the link |
-| A browser tab on the app | `await window.liquidComposer.apply(recipe)` and the other methods below |
+| Node 22.12+ and Google Chrome | CLI: `npx -y iconglass-studio apply icon.json --out out/` |
+| The local MCP server (`npx -y iconglass-studio mcp`) | `liquid_schema`, `liquid_apply`, `liquid_update`, `liquid_render`, `liquid_export`, `liquid_import_icon` |
+| A browser tab on the app | `await window.iconglassStudio.apply(recipe)` and the other methods below |
 
 The remote server cannot render. Its link carries the recipe in the URL fragment and opens the icon in the user's browser, where they export it.
 
@@ -80,20 +79,20 @@ Outputs: `{ format: "png" | "jpeg", sizes: [16..4096], modes: [...], bare }` wri
 ## CLI
 
 ```sh
-npx -y liquid-composer apply icon.json --out out/     # writes the recipe outputs
-npx -y liquid-composer render icon.json --size 512 --mode dark --out out/
-npx -y liquid-composer import App.icon --render 512 --out out/
-npx -y liquid-composer validate icon.json             # no browser
-npx -y liquid-composer schema
+npx -y iconglass-studio apply icon.json --out out/     # writes the recipe outputs
+npx -y iconglass-studio render icon.json --size 512 --mode dark --out out/
+npx -y iconglass-studio import App.icon --render 512 --out out/
+npx -y iconglass-studio validate icon.json             # no browser
+npx -y iconglass-studio schema
 ```
 
-Every command prints one JSON object: `{ "ok": true, "files": [...], "state": {...}, "warnings": [...], "renderer": {...} }`, or `{ "ok": false, "error": { "code", "message", "issues": [{ "path", "message" }] } }` with exit code 1. Fix the reported `path` and run again. In a checkout of the repo, run `npm run build` once (and after pulling) and use `npm run -s agent --` in place of `npx -y liquid-composer`; keep `-s`, without it npm prints its own banner on stdout.
+Every command prints one JSON object: `{ "ok": true, "files": [...], "state": {...}, "warnings": [...], "renderer": {...} }`, or `{ "ok": false, "error": { "code", "message", "issues": [{ "path", "message" }] } }` with exit code 1. Fix the reported `path` and run again. In a checkout of the repo, run `npm run build` once (and after pulling) and use `npm run -s agent --` in place of `npx -y iconglass-studio`; keep `-s`, without it npm prints its own banner on stdout.
 
 Options: `--out <dir>`, `--target dist | dev | <url>` (default `dist`), `--gpu` (GPU instead of SwiftShader), `--allow-fallback` (accept the Canvas 2D fallback; without it the command fails when WebGL2 is unavailable).
 
 ## Browser API
 
-`window.liquidComposer` exists in every build of the app. Open it with `?agent` to skip autosave, analytics and the offline cache. All methods return the new state or the rendered data and throw an error with `code`, `message` and `issues`.
+`window.iconglassStudio` exists in every build of the app. Open it with `?agent` to skip autosave, analytics and the offline cache. All methods return the new state or the rendered data and throw an error with `code`, `message` and `issues`.
 
 | Method | Does |
 | --- | --- |
