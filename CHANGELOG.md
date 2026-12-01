@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-01
+
+### Changed
+- New app icon: a champagne flute in Liquid Glass, made in Iconglass Studio from `assets/brand/app-icon.recipe.json` (source document: `assets/brand/app-icon.icon`). Replaces the icon, favicon and share image inherited from Liquid Composer.
+
 ## [0.3.0] - 2026-12-01
 
 First public release of the fork.
@@ -38,5 +43,6 @@ First public release of the fork.
 
 Earlier history is that of [Liquid Composer](https://github.com/frontedu/liquid-composer) and is preserved in this repository's Git log.
 
-[Unreleased]: https://github.com/sendsaf/iconglass-studio/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/sendsaf/iconglass-studio/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/sendsaf/iconglass-studio/releases/tag/v0.3.1
 [0.3.0]: https://github.com/sendsaf/iconglass-studio/releases/tag/v0.3.0

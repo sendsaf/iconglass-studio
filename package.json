@@ -1,7 +1,7 @@
 {
   "name": "iconglass-studio",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Liquid Glass app icon editor for the web and Linux, compatible with Apple Icon Composer .icon files.",
   "keywords": [
     "liquid-glass",

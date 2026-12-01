@@ -1,0 +1,138 @@
+{
+ "name": "iconglass-studio",
+ "background": {
+  "colors": [
+   "#4A86FF",
+   "#1A2C8A"
+  ]
+ },
+ "layers": [
+  {
+   "type": "group",
+   "name": "Bubbles",
+   "liquidGlass": {
+    "enabled": true,
+    "specular": true,
+    "translucency": {
+     "enabled": false,
+     "value": 0
+    },
+    "shadow": {
+     "enabled": false,
+     "value": 0
+    }
+   },
+   "layers": [
+    {
+     "name": "bubbles",
+     "src": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\"><circle cx=\"486\" cy=\"520\" r=\"9\" fill=\"#fff\"/><circle cx=\"534\" cy=\"470\" r=\"7\" fill=\"#fff\"/><circle cx=\"500\" cy=\"420\" r=\"6\" fill=\"#fff\"/><circle cx=\"548\" cy=\"400\" r=\"10\" fill=\"#fff\"/><circle cx=\"470\" cy=\"372\" r=\"6\" fill=\"#fff\"/></svg>",
+     "fill": {
+      "type": "solid",
+      "color": "#FFF6D8"
+     },
+     "layout": {
+      "scale": 100
+     }
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "name": "Wine",
+   "liquidGlass": {
+    "enabled": true,
+    "specular": true,
+    "translucency": {
+     "enabled": true,
+     "value": 20
+    },
+    "shadow": {
+     "enabled": false,
+     "value": 0
+    }
+   },
+   "layers": [
+    {
+     "name": "wine",
+     "src": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\"><path d=\"M410 318 H614 C609 452 578 540 512 584 C446 540 415 452 410 318 Z\" fill=\"#fff\"/></svg>",
+     "fill": {
+      "type": "gradient",
+      "stops": [
+       {
+        "offset": 0,
+        "color": "#FFE08A"
+       },
+       {
+        "offset": 1,
+        "color": "#F5A623"
+       }
+      ]
+     },
+     "layout": {
+      "scale": 100
+     }
+    }
+   ]
+  },
+  {
+   "type": "group",
+   "name": "Glass",
+   "liquidGlass": {
+    "enabled": true,
+    "specular": true,
+    "translucency": {
+     "enabled": true,
+     "value": 55
+    },
+    "refraction": {
+     "enabled": true
+    },
+    "shadow": {
+     "enabled": true,
+     "value": 70
+    }
+   },
+   "layers": [
+    {
+     "name": "bowl",
+     "src": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\"><path d=\"M396 150 H628 C632 380 600 548 512 604 C424 548 392 380 396 150 Z\" fill=\"#fff\"/></svg>",
+     "fill": {
+      "type": "solid",
+      "color": "#FFFFFF"
+     },
+     "layout": {
+      "scale": 100
+     }
+    },
+    {
+     "name": "stem",
+     "src": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"1024\" viewBox=\"0 0 1024 1024\"><path d=\"M500 598 H524 V806 C574 812 618 824 624 840 C624 856 400 856 400 840 C406 824 450 812 500 806 Z\" fill=\"#fff\"/></svg>",
+     "fill": {
+      "type": "solid",
+      "color": "#FFFFFF"
+     },
+     "layout": {
+      "scale": 100
+     }
+    }
+   ]
+  }
+ ],
+ "outputs": [
+  {
+   "format": "png",
+   "sizes": [
+    1024
+   ],
+   "modes": [
+    "default",
+    "dark",
+    "clear",
+    "tinted"
+   ]
+  },
+  {
+   "icon": true
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const PUBLIC_PRECACHE = ['/', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png', '/icon-512.png'];
+const PUBLIC_PRECACHE = ['/', '/manifest.webmanifest', '/favicon.png', '/icon-192.png', '/icon-512.png'];
 
 function serviceWorker(): Plugin {
   return {
