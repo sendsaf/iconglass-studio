@@ -42,6 +42,14 @@ export const $showBackgroundPicker = atom<boolean>(false);
 export const $persistenceEnabled = atom<boolean>(true);
 export const $showAdvancedGlass = atom<boolean>(false);
 export const $sidebarOpen = atom<boolean>(true);
+/** True while a value is being changed in the inspector; the canvas hides the selection line so the edit reads clean. */
+export const $editingValue = atom<boolean>(false);
+let editingTimer = 0;
+export function markEditing() {
+  $editingValue.set(true);
+  clearTimeout(editingTimer);
+  editingTimer = window.setTimeout(() => $editingValue.set(false), 700);
+}
 /** Canvas backdrop behind the icon, like Icon Composer's light, dark and wallpaper toggle. */
 export type CanvasBackdrop = 'light' | 'dark' | 'wallpaper' | 'desktop' | 'image';
 export const $canvasBackdrop = atom<CanvasBackdrop>(typeof window !== 'undefined' && window.iconglass ? 'desktop' : 'wallpaper');

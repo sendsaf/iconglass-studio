@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { PencilSimple, PaintBrush, FileText, PaintBucket, DeviceMobile, Watch } from '@phosphor-icons/react';
 import { Section as PlainSection, Row } from '../ui/Rows';
-import { $selectedLayerId, $appearanceMode, $inspectorTab, $platforms, CANVAS_SELECTION_ID } from '../../store/uiStore';
+import { $selectedLayerId, $appearanceMode, $inspectorTab, $platforms, CANVAS_SELECTION_ID, markEditing } from '../../store/uiStore';
 import { $layers, $background, updateLayer, updateBackground } from '../../store/iconStore';
 import { bucketOf, BUCKET_LABEL } from '../../engine/appearance';
 import { ColorSection } from './ColorSection';
@@ -139,7 +139,8 @@ export function InspectorPanel() {
   const showDocument = tab === 'document';
 
   return (
-    <aside aria-label="Inspector" className="inspector-panel ic-inspector shrink-0 min-h-0 flex flex-col">
+    <aside aria-label="Inspector" className="inspector-panel ic-inspector shrink-0 min-h-0 flex flex-col"
+      onPointerDown={markEditing} onPointerMove={(e) => { if (e.buttons) markEditing(); }} onKeyDown={markEditing} onInput={markEditing}>
       <div className="editor-panel-header ic-titlebar ic-drag">
         <span className="ic-inspector-title ic-no-drag">
           {showDocument ? <span className="font-semibold">Document</span>

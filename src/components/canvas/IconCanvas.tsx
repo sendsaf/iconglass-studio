@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useLayoutEffect, useCallback, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { $layers, $background, updateLayer, setHistoryGesture } from '../../store/iconStore';
-import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
+import { $appearanceMode, $lightAngle, $zoom, $selectedLayerId, $hoveredLayerId, $webgl2Status, $webgl2Error, $webgl2Restores, $showGrid, $gridStyle, $mobilePane, $canvasBackdrop, $platform, $tintHue, $tintSat, $backdropImage, $desktopImage, $editingValue, selectLayer, inspectLayer, stepZoom, MOBILE_QUERY } from '../../store/uiStore';
 import { renderIconToCanvas, exportIcon, exportZip, type ExportOptions } from '../../engine/IconRenderer';
 import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
@@ -452,6 +452,7 @@ export function IconCanvas() {
   }, []);
 
   const backdrop = useStore($canvasBackdrop);
+  const editing = useStore($editingValue);
   const backdropImage = useStore($backdropImage);
   const desktopImage = useStore($desktopImage);
   const pic = backdrop === 'desktop' ? desktopImage : backdrop === 'image' ? backdropImage : null;
@@ -529,8 +530,9 @@ export function IconCanvas() {
           if (!outlineLayer?.blobUrl) return null;
           const isHover = outlineId === hoveredLayerId && outlineId !== selectedLayerId;
           const k = 100 / outlineLayer.layout.scale;
-          const gap = Math.max(1, iconSize * 4 / 1024) * k; // 4 pt of the 1024 pt canvas
-          const band = (isHover ? 3 : 6) * k; // screen px
+          // A hairline just outside the artwork, so the glass edge stays visible while you edit.
+          const gap = Math.max(1, iconSize * 2 / 1024) * k; // 2 pt of the 1024 pt canvas
+          const band = 1.25 * k; // screen px
           return (
             <>
               <svg style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden' }}>
@@ -543,9 +545,9 @@ export function IconCanvas() {
                     <feComposite in="outer" in2="inner" operator="out" result="ring" />
                     <feComposite in="haloOut" in2="haloIn" operator="out" result="halo" />
                     <feComposite in="halo" in2="ring" operator="out" result="edge" />
-                    <feFlood floodColor="#000000" floodOpacity="0.3" />
+                    <feFlood floodColor="#000000" floodOpacity="0" />
                     <feComposite in2="edge" operator="in" result="edgeColor" />
-                    <feFlood floodColor="#0a84ff" floodOpacity={isHover ? 0.667 : 1} />
+                    <feFlood floodColor="#0a84ff" floodOpacity={isHover ? 0.55 : 0.9} />
                     <feComposite in2="ring" operator="in" />
                     <feMerge>
                       <feMergeNode in="edgeColor" />
@@ -567,7 +569,8 @@ export function IconCanvas() {
                   filter: 'url(#layer-outline)',
                   pointerEvents: 'none',
                   zIndex: 2,
-                  opacity: outlineLayer.opacity / 100,
+                  opacity: editing ? 0 : 1,
+                  transition: 'opacity 180ms ease',
                   transform: `translate(${(outlineLayer.layout.x / 100) * iconSize}px, ${(outlineLayer.layout.y / 100) * iconSize}px) scale(${outlineLayer.layout.scale / 100})`,
                 }}
               />
