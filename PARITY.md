@@ -116,7 +116,16 @@ Legend: [x] done and checked · [ ] to do · [~] partly done (note says what is 
 - [ ] supported-platforms saved from the Document inspector [S]
 - [ ] Export flattened PNG for a chosen platform, appearance and size [A][W]
 
-## 12. Checks before calling it done
+## 12. Saf's additions (1 Dec): Metapane Home look, Home, Settings
+- [x] Sharp edges in the live canvas (render at 2x, shrink in halving steps to exact screen pixels)
+- [x] Background fill: Automatic (one colour, derived gradient), Solid (flat), Gradient (From and To), saved as Icon Composer writes them
+- [x] Canvas backdrop: your own desktop wallpaper (Linux app, GNOME), and Add Background… with your own picture
+- [ ] Window in the Metapane Home look: separate panes with gutters, pane edge #cdcdd2 / #343437, one grey ground, corners 20/16/10, one light from the top
+- [ ] Home screen: header (logo, search, theme, help, New icon), sidebar (Home, All Icons, Recents, Pinned, Templates, Trash, Settings), greeting, drop-artwork hero, Recent icon cards with live covers, Templates
+- [ ] Many icons in one library (today: one autosaved icon), with open, rename, duplicate, pin, delete to Trash, restore
+- [ ] Settings: appearance (System, Light, Dark), default canvas backdrop, autosave, export defaults (sizes, formats), keyboard shortcuts list, about and credits
+
+## 13. Checks before calling it done
 - [ ] Every item above ticked
 - [ ] Web build: no console errors, 1440 x 900 and 1920 x 1080 screenshots
 - [ ] Linux: AppImage and RPM rebuilt and launched
