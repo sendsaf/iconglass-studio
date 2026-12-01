@@ -7,7 +7,11 @@ Built on [Liquid Composer](https://github.com/frontedu/liquid-composer) by Eddu 
 ## Run it
 
 - Web: `npm ci`, then `npm run dev` (or `npm run build` and serve `dist/`).
-- Linux app: `npm run dist:linux`, then run `release/Iconglass-Studio-<version>-x86_64.AppImage`. A `.tar.gz` is built next to it.
+- Linux app: `npm run dist:linux` builds three files in `release/`:
+  - `iconglass-studio-<version>-1.fc44.x86_64.rpm` for Fedora: `sudo dnf install ./release/iconglass-studio-*.rpm`, then open it from Activities. Remove with `sudo dnf remove iconglass-studio`.
+  - `Iconglass-Studio-<version>-x86_64.AppImage`: runs without installing.
+  - `Iconglass-Studio-<version>-x64.tar.gz`: a plain folder.
+  The RPM is built by `packaging/build-rpm.sh` with `rpmbuild` (Fedora package `rpm-build`), or alone with `npm run dist:rpm`.
 - Windows: `electron-builder --win` is configured but not tested yet.
 
 Shortcuts: Ctrl O open, Ctrl S save `.icon`, Ctrl E export PNG, Ctrl Shift E all appearances, Ctrl Z and Ctrl Shift Z undo and redo, Ctrl Alt S sidebar, Ctrl Alt G grid, Ctrl = and Ctrl - zoom.
