@@ -1,7 +1,7 @@
 {
   "name": "iconglass-studio",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Iconglass Studio: an Icon Composer for the web and Linux. Liquid Glass app icons with layers, groups and .icon files. Built on Liquid Composer (MIT).",
   "keywords": [
     "liquid-glass",
