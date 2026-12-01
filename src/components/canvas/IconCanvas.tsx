@@ -7,6 +7,7 @@ import { drawSquirclePath } from '../../engine/ImageProcessor';
 import { CHICLET_SHADOW } from '../../engine/glassContract';
 import { $fileDropZone } from '../useFileDrop';
 import { BottomBar } from '../layout/BottomBar';
+import { GradientHandles } from './GradientHandles';
 import type { Layer } from '../../types/index';
 
 const ICON_BASE_SIZE = 750; // px at 100% zoom
@@ -207,7 +208,9 @@ export function IconCanvas() {
   // above it is about twice that, shrunk in high-quality halving steps (the browser's own CSS shrink skips pixels).
   const dpr = typeof window !== 'undefined' ? Math.max(1, Math.min(window.devicePixelRatio || 1, 3)) : 1;
   const displayPx = Math.max(64, Math.round(iconSize * dpr));
-  const renderSize = Math.max(512, Math.min(2048, displayPx * 2));
+  // While a value is being dragged, draw at screen size only (4x fewer pixels); the sharp 2x draw follows on release.
+  const editingNow = useStore($editingValue);
+  const renderSize = editingNow ? Math.max(256, Math.min(2048, displayPx)) : Math.max(512, Math.min(2048, displayPx * 2));
 
   const workspaceRef  = useRef<HTMLDivElement>(null);
   const outlineImgRef = useRef<HTMLImageElement>(null);
@@ -252,7 +255,7 @@ export function IconCanvas() {
       pendingRef.current = null;
       run();
     }
-  }, [layers, background, lightAngle, mode, renderSize, displayPx, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
+  }, [layers, background, lightAngle, mode, renderSize, displayPx, editingNow, webgl2Restores, fitSize, pane, platform, tintHue, tintSat]);
 
   useEffect(() => {
     // Pinch (trackpad sends ctrl+wheel) and Ctrl+scroll: zoom continuously. While the fingers move, the
@@ -553,6 +556,12 @@ export function IconCanvas() {
           className="block"
         />
         {showGrid && <GridOverlay size={iconSize} dark={gridStyle === 'dark'} />}
+        {(() => {
+          const sel = layers.find((l) => l.id === selectedLayerId);
+          const drawn = shown.find((l) => l.id === selectedLayerId);
+          return sel && drawn && sel.type === 'layer' && sel.fill.type === 'gradient' && !editing
+            ? <GradientHandles layer={sel} drawn={drawn} iconSize={iconSize} /> : null;
+        })()}
 
         {(() => {
           const outlineId = hoveredLayerId ?? selectedLayerId;

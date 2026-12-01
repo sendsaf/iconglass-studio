@@ -11,9 +11,17 @@ import type { BackgroundConfig } from '../../types/index';
 // - Gradient: From and To colours, top to bottom (.icon "linear-gradient").
 export type BgKind = 'automatic' | 'solid' | 'gradient';
 
+/** Older files saved Automatic as a plain two-stop gradient; recognise it by its derived second colour. */
+const looksAutomatic = (bg: BackgroundConfig) => {
+  const st = bg.stops; if (!st || st.length !== 2) return false;
+  const [a, b] = [st[0].color.toLowerCase(), st[1].color.toLowerCase()];
+  const fromB = automaticGradient(b).map((c) => c.toLowerCase()), fromA = automaticGradient(a).map((c) => c.toLowerCase());
+  return (fromB[0] === a && fromB[1] === b) || (fromA[0] === a && fromA[1] === b);
+};
+
 export function bgKind(bg: BackgroundConfig): BgKind {
   if (bg.type === 'solid') return 'solid';
-  if (bg.bgType === 'automatic') return 'automatic';
+  if (bg.bgType === 'automatic' || (bg.bgType === 'custom' && looksAutomatic(bg))) return 'automatic';
   return 'gradient';
 }
 const firstColor = (bg: BackgroundConfig): string =>

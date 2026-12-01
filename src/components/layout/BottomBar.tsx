@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
-  $appearanceMode, $lightAngle, $platform, $platforms, $monoDark, $monoTinted, $tintHue, $tintSat,
+  $appearanceMode, $lightAngle, $platform, $platforms, $monoDark, $monoTinted, $tintHue, $tintSat, $editingValue,
   setAppearanceMode, monoModeFor,
 } from '../../store/uiStore';
 import { $layers, $background } from '../../store/iconStore';
@@ -29,13 +29,15 @@ function Thumb({ mode, platform, label, selected, onClick }: { mode: AppearanceM
   const background = useStore($background);
   const lightAngle = useStore($lightAngle);
   const hue = useStore($tintHue), sat = useStore($tintSat);
+  const editing = useStore($editingValue);
   useEffect(() => {
+    if (editing) return; // thumbnails catch up once the drag ends
     const t = setTimeout(() => {
       const px = Math.round(THUMB * Math.max(1, Math.min(devicePixelRatio || 1, 3)));
       if (ref.current) { const el = ref.current; renderIconToCanvas(off, { layers, background, lightAngle, appearanceMode: mode, size: 512, platform }).then(() => downscaleInto(off, el, px)).catch(() => {}); }
     }, 300);
     return () => clearTimeout(t);
-  }, [layers, background, lightAngle, mode, platform, hue, sat]);
+  }, [layers, background, lightAngle, mode, platform, hue, sat, editing]);
   return (
     <button type="button" role="radio" aria-checked={selected} aria-label={label} title={label} className={`ic-thumb ${platform === 'watchOS' ? 'is-round' : ''}`} onClick={onClick}>
       <canvas ref={ref} width={THUMB * 3} height={THUMB * 3} />

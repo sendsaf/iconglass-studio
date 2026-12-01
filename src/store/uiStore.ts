@@ -48,7 +48,7 @@ let editingTimer = 0;
 export function markEditing() {
   $editingValue.set(true);
   clearTimeout(editingTimer);
-  editingTimer = window.setTimeout(() => $editingValue.set(false), 700);
+  editingTimer = window.setTimeout(() => $editingValue.set(false), 350);
 }
 /** Canvas backdrop behind the icon, like Icon Composer's light, dark and wallpaper toggle. */
 export type CanvasBackdrop = 'light' | 'dark' | 'wallpaper' | 'desktop' | 'image';

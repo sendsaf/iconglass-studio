@@ -16,6 +16,7 @@ function iconPath(size: number): Path2D {
 export const WATCH_SCALE = 1024 / 1088;
 import { LiquidGlassRenderer } from './LiquidGlass';
 import { forAppearance } from './appearance';
+import { artBounds } from './artBounds';
 import { CHICLET_CLEAR_HIGHLIGHTS, CHICLET_HIGHLIGHTS, CHICLET_LIGHT_LONGITUDE, CHICLET_LUMINANCE, CLEAR_MODE, LAYER_SHADOW, MATERIAL, MITIGATED, SYSTEM_GRADIENT } from './glassContract';
 import type { DarklightPlacement, GlassRenderer, LiquidGlassParams, Vcm } from './glassContract';
 import { $webgl2Restores, setWebgl2Status, setWebgl2Error, $tintHue, $tintSat } from '../store/uiStore';
@@ -624,10 +625,11 @@ function drawLayerBevel(
 }
 
 /** Gradient fill between its From and To points (fractions of the icon canvas), top to bottom by default. */
-function fillGradient(ctx: CanvasRenderingContext2D, fill: Extract<FillConfig, { type: 'gradient' }>, size: number): CanvasGradient {
+function fillGradient(ctx: CanvasRenderingContext2D, fill: Extract<FillConfig, { type: 'gradient' }>, size: number, box = { x: 0, y: 0, w: size, h: size }): CanvasGradient {
+  // From and To are fractions of the artwork's visible box, so the dots sit on the shape itself.
   const from = fill.from ?? [0.5, 0];
   const to = fill.to ?? [0.5, 1];
-  const grad = ctx.createLinearGradient(from[0] * size, from[1] * size, to[0] * size, to[1] * size);
+  const grad = ctx.createLinearGradient(box.x + from[0] * box.w, box.y + from[1] * box.h, box.x + to[0] * box.w, box.y + to[1] * box.h);
   fill.stops.forEach((st) => grad.addColorStop(st.offset, st.color));
   return grad;
 }
@@ -681,7 +683,8 @@ async function buildContentCanvas(
         ctx.fillStyle = layer.fill.type === 'solid' ? layer.fill.color ?? '#ffffff' : '#ffffff';
         ctx.fillRect(0, 0, size, size);
       } else if (layer.fill.type === 'gradient' && 'stops' in layer.fill) {
-        const grad = fillGradient(ctx, layer.fill, size);
+        const ab = artBounds(img);
+        const grad = fillGradient(ctx, layer.fill, size, { x: x + ab.x * w, y: y + ab.y * h, w: ab.w * w, h: ab.h * h });
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, size, size);
       }

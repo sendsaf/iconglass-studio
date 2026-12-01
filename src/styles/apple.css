@@ -354,3 +354,27 @@ html, body { background: var(--win); color: var(--ink); }
 .ic-backdrop-add { width: 22px; height: 24px; border-radius: 999px; font-size: 14px; line-height: 1; color: var(--ink-2); }
 .ic-backdrop-add:hover { background: var(--fill); color: var(--ink); }
 .ic-zoom-layer { transform-origin: 50% 50%; will-change: transform; }
+
+/* ── breathing room: one 4 px spacing scale (4, 8, 12, 16) ── */
+.editor-background-popover { width: 300px; padding: 16px; }
+.editor-background-popover .editor-popover-heading { padding: 0 0 12px; font-size: 13px; }
+.ic-bg { gap: 12px; }
+.ic-bg-row { gap: 8px; min-height: 28px; }
+.ic-bg-preview { height: 40px; border-radius: 10px; }
+.ic-stop { gap: 6px; }
+.ic-stop + .ic-stop { margin-left: 8px; }
+.ic-fill-colors { gap: 8px; }
+.ic-fill { gap: 8px; padding: 2px 0; }
+/* backdrop swatches: separate circles with their own space, the selected one ringed with a gap */
+.ic-backdrops { gap: 6px; padding: 4px 6px; }
+.ic-backdrop-swatch { width: 22px; height: 22px; border-radius: 50%; }
+.ic-backdrop-swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--capsule), 0 0 0 3.5px var(--accent), inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
+.ic-row { padding: 6px 12px; min-height: 40px; gap: 12px; }
+.ic-row-tall { padding-top: 10px; padding-bottom: 10px; }
+.ic-section { margin-top: 20px; }
+.ic-section-head { padding: 0 8px 8px; }
+.ic-card-pad { padding: 12px; }
+.ic-inspector-body { padding: 0 12px 24px; }
+.ic-layout-grid { gap: 8px; }
+.editor-toolbar-tools { gap: 10px; }
+@media (max-width: 1360px) and (min-width: 768px) { .ic-backdrop-swatch { width: 20px; height: 20px; } .ic-backdrops { gap: 4px; } }
