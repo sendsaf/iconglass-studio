@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature expansion · Iconglass Studio</title>
+<meta name="description" content="Where Iconglass Studio goes after Icon Composer parity: market scan, five directions, prioritisation and plan.">
+<style>
+/* Iconglass Studio design system: the same tokens, materials and row anatomy as src/styles/apple.css */
+:root {
+  color-scheme: light dark;
+  font-family: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  --accent: #0a84ff; --accent-ink: #fff;
+  --win: #e9e8e6;
+  --sidebar: rgba(240, 238, 235, 0.72);
+  --inspector: rgba(244, 243, 245, 0.78);
+  --toolbar: rgba(246, 245, 243, 0.7);
+  --canvas: #f5f5f7;
+  --ink: rgba(0, 0, 0, 0.86); --ink-2: rgba(0, 0, 0, 0.5); --ink-3: rgba(0, 0, 0, 0.26);
+  --sep: rgba(0, 0, 0, 0.08); --fill: rgba(0, 0, 0, 0.045); --fill-2: rgba(0, 0, 0, 0.12);
+  --control: #fff; --card: rgba(0, 0, 0, 0.035);
+  --capsule: rgba(255, 255, 255, 0.72); --capsule-line: rgba(0, 0, 0, 0.08);
+  --ok: #34c759; --warn: #ff9f0a; --bad: #ff3b30;
+  --spring: cubic-bezier(0.32, 0.72, 0, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --win: #1c1c1e; --sidebar: rgba(44, 44, 46, 0.76); --inspector: rgba(40, 40, 42, 0.82); --toolbar: rgba(36, 36, 38, 0.72);
+    --canvas: #232325;
+    --ink: rgba(255, 255, 255, 0.88); --ink-2: rgba(255, 255, 255, 0.52); --ink-3: rgba(255, 255, 255, 0.26);
+    --sep: rgba(255, 255, 255, 0.09); --fill: rgba(255, 255, 255, 0.07); --fill-2: rgba(255, 255, 255, 0.16);
+    --control: rgba(255, 255, 255, 0.1); --card: rgba(255, 255, 255, 0.05);
+    --capsule: rgba(58, 58, 60, 0.7); --capsule-line: rgba(255, 255, 255, 0.08);
+    --ok: #30d158; --warn: #ff9f0a; --bad: #ff453a;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--win); color: var(--ink); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid color-mix(in oklab, var(--accent) 60%, transparent); outline-offset: 2px; border-radius: 6px; }
+
+/* window: full-height sidebar, toolbar over the content, full-height inspector */
+.window { display: grid; grid-template-columns: 248px minmax(0, 1fr) 300px; min-height: 100vh; }
+.sidebar, .inspector { position: sticky; top: 0; height: 100vh; overflow-y: auto; backdrop-filter: blur(30px) saturate(1.6); -webkit-backdrop-filter: blur(30px) saturate(1.6); }
+.sidebar { background: var(--sidebar); border-right: 0.5px solid var(--sep); padding: 0 8px 24px; }
+.inspector { background: var(--inspector); border-left: 0.5px solid var(--sep); padding: 0 12px 24px; }
+.titlebar { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 8px; }
+.traffic { display: flex; gap: 8px; }
+.traffic i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.18); }
+.traffic i:nth-child(1) { background: #ff5f57; } .traffic i:nth-child(2) { background: #febc2e; } .traffic i:nth-child(3) { background: #28c840; }
+
+/* sidebar tree, as the layer list */
+.tree { list-style: none; margin: 0; padding: 0; }
+.root { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-weight: 600; }
+.root svg, .row-icon { color: var(--ink-2); flex: none; }
+.tree a { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.tree a:hover { background: var(--fill); }
+.tree a[aria-current='true'] { background: var(--accent); color: var(--accent-ink); }
+.tree a[aria-current='true'] svg { color: var(--accent-ink); }
+.tree .group > a { font-weight: 500; }
+.tree .child a { padding-left: 32px; }
+.thumb { width: 22px; height: 22px; border-radius: 4px; flex: none; background: repeating-conic-gradient(rgba(127,127,127,.18) 0 25%, transparent 0 50%) 0 0 / 7px 7px; box-shadow: inset 0 0 0 0.5px var(--sep); display: grid; place-items: center; font-size: 10px; font-weight: 600; color: var(--ink-2); }
+.tree a[aria-current='true'] .thumb { background: rgba(255,255,255,.22); color: var(--accent-ink); box-shadow: none; }
+
+/* center column */
+.center { min-width: 0; display: flex; flex-direction: column; }
+.toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; background: var(--toolbar); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); border-bottom: 0.5px solid var(--sep); }
+.toolbar h1 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+.toolbar .sp { flex: 1; }
+.capsule { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; background: var(--capsule); border: 0.5px solid var(--capsule-line); font-size: 12px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.capsule .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.canvas { background: var(--canvas); flex: 1; padding: 40px clamp(20px, 5vw, 64px) 96px; }
+.page { max-width: 760px; margin: 0 auto; }
+.lede { font-size: 22px; line-height: 1.35; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 16px; }
+.lede + p { font-size: 15px; line-height: 1.55; color: var(--ink-2); margin: 0 0 32px; }
+h2 { font-size: 20px; letter-spacing: -0.02em; margin: 56px 0 6px; scroll-margin-top: 72px; }
+h3 { font-size: 15px; margin: 32px 0 8px; scroll-margin-top: 72px; }
+p, li { font-size: 14px; line-height: 1.6; }
+p { margin: 0 0 12px; }
+ul { margin: 0 0 12px; padding-left: 20px; }
+.sub { color: var(--ink-2); margin-bottom: 20px; }
+figure { margin: 20px 0 28px; }
+figure img { width: 100%; display: block; border-radius: 12px; box-shadow: 0 0 0 0.5px var(--sep), 0 12px 32px -14px rgba(0,0,0,.35); }
+figcaption { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.figs figure { margin: 8px 0 16px; }
+
+/* inspector anatomy: section header, card, rows (icon, label, value), sub-rows */
+.section { margin-top: 20px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; padding: 0 8px 8px; }
+.section-head h4 { margin: 0; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.section-head span { font-size: 11px; color: var(--ink-2); }
+.card { background: var(--card); border-radius: 10px; box-shadow: inset 0 0 0 0.5px var(--sep); }
+.canvas .card { background: var(--control); box-shadow: 0 0 0 0.5px var(--sep), 0 1px 2px rgba(0,0,0,.04); }
+.row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 10px 12px; min-height: 40px; }
+.row + .row { box-shadow: inset 0 0.5px 0 var(--sep); }
+.row .label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; min-width: 0; }
+.row .value { font-size: 13px; color: var(--ink-2); text-align: right; }
+.row.sub { padding-left: 35px; }
+.inspector .row { align-items: center; }
+.row.sub .label { font-weight: 400; color: var(--ink-2); }
+.row.stack { flex-direction: column; gap: 4px; }
+.row.stack .value { text-align: left; color: var(--ink); }
+.meta { font-size: 12px; color: var(--ink-2); }
+.pill { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--fill); color: var(--ink); }
+.pill.go { background: color-mix(in oklab, var(--ok) 18%, transparent); color: color-mix(in oklab, var(--ok) 70%, var(--ink)); }
+.pill.next { background: color-mix(in oklab, var(--accent) 16%, transparent); color: color-mix(in oklab, var(--accent) 75%, var(--ink)); }
+.pill.maybe { background: color-mix(in oklab, var(--warn) 18%, transparent); color: color-mix(in oklab, var(--warn) 65%, var(--ink)); }
+.pill.no { background: color-mix(in oklab, var(--bad) 14%, transparent); color: color-mix(in oklab, var(--bad) 70%, var(--ink)); }
+
+/* score fields, the inspector's grey number wells */
+.scores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.field { display: flex; justify-content: space-between; align-items: baseline; height: 26px; padding: 0 8px; border-radius: 6px; background: var(--fill); font-size: 11px; color: var(--ink-2); }
+.field b { font-size: 13px; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.meter { display: flex; gap: 2px; }
+.meter i { width: 8px; height: 4px; border-radius: 2px; background: var(--fill-2); }
+.meter i.on { background: var(--accent); }
+
+.note { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: color-mix(in oklab, var(--warn) 10%, transparent); box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--warn) 35%, transparent); font-size: 13px; line-height: 1.5; }
+.phase { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+.phase .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; background: var(--accent); color: var(--accent-ink); }
+.phase .n.zero { background: var(--fill-2); color: var(--ink); }
+.footer { margin-top: 64px; padding-top: 16px; border-top: 0.5px solid var(--sep); font-size: 12px; color: var(--ink-2); }
+
+@media (max-width: 1180px) { .window { grid-template-columns: 220px minmax(0, 1fr); } .inspector { display: none; } }
+@media (max-width: 760px) {
+  .window { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .figs, .scores { grid-template-columns: 1fr 1fr; }
+  .row { flex-direction: column; gap: 4px; }
+  .row .value { text-align: left; }
+}
+@media (prefers-reduced-motion: no-preference) { .tree a, .capsule { transition: background-color 200ms var(--spring); } }
+</style>
+</head>
+<body>
+<div class="window">
+
+  <!-- Sidebar: the document tree -->
+  <nav class="sidebar" aria-label="Sections">
+    <div class="titlebar"><div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <div class="root">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor"/></svg>
+      Feature expansion
+    </div>
+    <ul class="tree">
+      <li><a href="#summary"><span class="thumb">S</span>Summary</a></li>
+      <li><a href="#capability"><span class="thumb">1</span>Current capability</a></li>
+      <li><a href="#market"><span class="thumb">2</span>Market scan</a></li>
+      <li class="group"><a href="#directions"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4.5h5l1.5 1.5h6.5v7.5h-13z" fill="none" stroke="currentColor"/></svg>3 · Directions</a>
+        <ul class="tree">
+          <li class="child"><a href="#pipeline"><span class="thumb">3.1</span>Icon pipeline</a></li>
+          <li class="child"><a href="#renders"><span class="thumb">3.2</span>Renders and motion</a></li>
+          <li class="child"><a href="#headless"><span class="thumb">3.3</span>Headless pipeline</a></li>
+          <li class="child"><a href="#marks"><span class="thumb">3.4</span>Brand marks</a></li>
+          <li class="child"><a href="#ui"><span class="thumb">3.5</span>UI components</a></li>
+        </ul>
+      </li>
+      <li><a href="#priority"><span class="thumb">4</span>Prioritisation</a></li>
+      <li><a href="#plan"><span class="thumb">5</span>Plan</a></li>
+      <li><a href="#questions"><span class="thumb">6</span>Open questions</a></li>
+    </ul>
+  </nav>
+
+  <!-- Center: toolbar and canvas -->
+  <div class="center">
+    <header class="toolbar">
+      <h1>Feature expansion</h1>
+      <span class="sp"></span>
+      <span class="capsule"><span class="dot" aria-hidden="true"></span>Proposal</span>
+      <span class="capsule">1 Dec 2026</span>
+      <a class="capsule" href="https://github.com/sendsaf/iconglass-studio">Repository</a>
+    </header>
+
+    <main class="canvas">
+      <article class="page">
+
+        <section id="summary">
+          <p class="lede">The renderer and the document model are not icon-specific. Icon Composer uses them for Apple app icons only.</p>
+          <p>Iconglass Studio's core asset is a real-time Liquid Glass renderer, driven by a layered, variant-aware document model, with a file format (<code>.icon</code>) that Xcode consumes. This study checks five expansion directions against existing products and what they charge, then recommends a sequence.</p>
+
+          <div class="card">
+            <div class="row"><span class="label">3.1 Multi-platform icon pipeline</span><span class="pill go">Build first</span></div>
+            <div class="row"><span class="label">3.2 Marketing renders and motion</span><span class="pill next">Build second</span></div>
+            <div class="row"><span class="label">3.3 Headless pipeline</span><span class="pill next">Alongside 3.1</span></div>
+            <div class="row"><span class="label">3.4 Glass brand marks</span><span class="pill maybe">Prototype</span></div>
+            <div class="row"><span class="label">3.5 Glass UI components</span><span class="pill no">Out of scope</span></div>
+          </div>
+          <p class="note"><b>Evidence limits.</b> The market data here is public prices and feature lists. There are no usage or revenue figures for any competitor, so it shows what is offered and charged, not proven demand. Validate demand with users before funding each phase.</p>
+        </section>
+
+        <section id="capability">
+          <h2>1 · Current capability</h2>
+          <p class="sub">What the product already does. The material renderer and the variant model are the hard-to-copy parts; export targets and automation are cheap to add on top.</p>
+          <figure><img src="img/editor.jpg" alt="Iconglass Studio editor with a three-layer glass icon selected"><figcaption>Editor: sidebar, canvas with appearance and platform pickers, Appearance inspector.</figcaption></figure>
+          <div class="card">
+            <div class="row"><span class="label">Layered document</span><span class="value">Groups, layers, order, blend, opacity, fill · Shipped</span></div>
+            <div class="row"><span class="label">Liquid Glass material</span><span class="value">Specular, refraction, blur, translucency, shadow, Combined lighting · Shipped</span></div>
+            <div class="row"><span class="label">Variants</span><span class="value">Default, Dark, Mono; iOS·macOS, watchOS · Shipped in editor</span></div>
+            <div class="row sub"><span class="label">.icon specializations</span><span class="value">Dark only today</span></div>
+            <div class="row"><span class="label">Rendering</span><span class="value">Default, Dark, Clear, Tinted; squircle and circle · Shipped</span></div>
+            <div class="row"><span class="label">Output</span><span class="value">.icon, PNG 256–4096, JPEG, ZIP of appearances · Shipped</span></div>
+            <div class="row"><span class="label">Automation</span><span class="value">Recipe JSON, CLI, local MCP, in-page API · Shipped</span></div>
+            <div class="row"><span class="label">Platforms</span><span class="value">Web, Linux · Shipped; Windows untested</span></div>
+          </div>
+          <div class="figs">
+            <figure><img src="img/mono-tinted-clear.jpg" alt="Mono Tinted Dark and Clear Dark renders"><figcaption>Mono: Tinted Dark and Clear Dark.</figcaption></figure>
+            <figure><img src="img/gradient-handles.jpg" alt="Gradient From and To handles on a layer"><figcaption>Gradient From and To handles on the artwork.</figcaption></figure>
+          </div>
+        </section>
+
+        <section id="market">
+          <h2>2 · Market scan</h2>
+          <p class="sub">Eight products across five categories, with prices from their public pages.</p>
+          <div class="card">
+            <div class="row stack"><span class="label">Apple Icon Composer <span class="pill">Free</span></span><span class="value">Layered Liquid Glass icons, <code>.icon</code> for Xcode; macOS only. <a href="https://developer.apple.com/icon-composer/">developer.apple.com</a></span></div>
+            <div class="row stack"><span class="label">Liquid Composer <span class="pill">Free · MIT</span></span><span class="value">Web icon editor; upstream of this project. <a href="https://github.com/frontedu/liquid-composer">GitHub</a></span></div>
+            <div class="row stack"><span class="label">Icon Kitchen, MakeAppIcon, appicon.co <span class="pill">Free</span></span><span class="value">Resizers: export size sets from a finished master; no design or material. <a href="https://www.iconikai.com/blog/app-icon-generator-guide-2026">Comparison</a></span></div>
+            <div class="row stack"><span class="label">IconikAI, App Icon Kitchen <span class="pill">Credits</span></span><span class="value">AI generators: a flat master from a prompt, then sizes. <a href="https://www.iconikai.com/blog/app-icon-designer-ai-vs-hiring-2026">IconikAI</a> · <a href="https://www.appiconkitchen.com/">App Icon Kitchen</a></span></div>
+            <div class="row stack"><span class="label">Figma Glass effect <span class="pill">In Figma plans</span></span><span class="value">Native glass on frames, out of beta. <a href="https://forum.figma.com/product-updates-3/glass-is-officially-out-of-beta-50185">Announcement</a></span></div>
+            <div class="row stack"><span class="label">Figma Liquid Glass plugins <span class="pill">Free</span></span><span class="value">Refraction, aberration and blur layers. <a href="https://www.figma.com/community/plugin/1513987776905738207/liquid-glass">Community</a> · <a href="https://github.com/prabinpebam/figma-liquid-glass">GitHub</a></span></div>
+            <div class="row stack"><span class="label">liquid-glass (bilalgursen) <span class="pill">Free · MIT</span></span><span class="value">WebGL2 React glass components. <a href="https://github.com/bilalgursen/liquid-glass">GitHub</a></span></div>
+            <div class="row stack"><span class="label">Spline <span class="pill">$12–$60 / seat / mo</span></span><span class="value">Real-time 3D and materials with web and native export; free plan too. <a href="https://spline.design/pricing">Pricing</a></span></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><h4>Findings</h4></div>
+            <div class="card">
+              <div class="row stack"><span class="label">Icon export is commoditised</span><span class="value">Resizers are free and well known: size export is a feature, not a product.</span></div>
+              <div class="row stack"><span class="label">Generation is crowded with credit-based AI</span><span class="value">None of the listed tools models material, layers or appearances.</span></div>
+              <div class="row stack"><span class="label">Glass for UI is covered at platform level</span><span class="value">Figma's native effect plus free plugins and libraries.</span></div>
+              <div class="row stack"><span class="label">Paid tools charge for rendering rich material</span><span class="value">Spline from $12 per seat per month, not for resizing.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="directions">
+          <h2>3 · Directions</h2>
+
+          <h3 id="pipeline">3.1 Multi-platform icon pipeline <span class="pill go">Build first</span></h3>
+          <p><b>Job to be done:</b> ship one app's icon to every store and runtime from a single source, with each platform's own layer and theme rules.</p>
+          <div class="card">
+            <div class="row stack"><span class="label">Android adaptive icon <span class="pill go">Direct fit</span></span><span class="value">Foreground and background layers on a 108 dp canvas, 72 dp safe zone, launcher masks. Groups map to foreground and background. <a href="https://developer.android.com/develop/ui/views/launch/icon_design_adaptive">Android docs</a></span></div>
+            <div class="row stack"><span class="label">Android themed icon <span class="pill go">Direct fit</span></span><span class="value">Monochrome layer tinted from the wallpaper, Android 13 and later. Maps to the Mono variant.</span></div>
+            <div class="row stack"><span class="label">Windows <span class="pill">Export only</span></span><span class="value"><code>.ico</code> with 16 to 256 px images.</span></div>
+            <div class="row stack"><span class="label">PWA and favicons <span class="pill">Export only</span></span><span class="value">Maskable icons with a safe zone, <code>favicon.ico</code>, <code>apple-touch-icon</code>. <a href="https://web.dev/articles/maskable-icon">web.dev</a></span></div>
+            <div class="row stack"><span class="label">Legacy macOS and iOS <span class="pill">Export only</span></span><span class="value"><code>.icns</code> and asset catalogues for pre-Liquid-Glass targets.</span></div>
+          </div>
+          <p style="margin-top:12px"><b>Why first:</b> same user, same file; every target maps to existing concepts or is a plain export. No product in the scan exports material-aware, per-platform layered icons from one source, and Icon Composer stops at Apple platforms. <i>Unconfirmed:</i> whether paid tools outside this scan do; check before positioning on it.</p>
+          <p><b>Scope:</b> per-platform export presets; Android mask previews (circle, squircle, rounded square, teardrop); an Android axis in the variant model, the way Composition varies for watchOS today.</p>
+          <p><b>Risk:</b> themed icons need single-colour art that reads small, so Mono must become a fully editable variant.</p>
+          <figure><img src="img/watchos.jpg" alt="watchOS platform with a per-platform Composition variant"><figcaption>Per-platform Composition already exists for watchOS; Android would reuse it.</figcaption></figure>
+
+          <h3 id="renders">3.2 Marketing renders and motion <span class="pill next">Build second</span></h3>
+          <p><b>Job to be done:</b> launch visuals of the icon (App Store feature graphics, social posts, landing heroes, deck slides) that match the shipped icon exactly.</p>
+          <ul>
+            <li>Stills at 1:1, 4:5, 16:9 and 9:16 on a chosen backdrop, with depth of field and a floor shadow.</li>
+            <li>Motion: a timeline of light angle, tilt and zoom exported as MP4 or WebM; the light angle already drives specular and refraction live.</li>
+            <li>Transparent PNG sequences for video editors.</li>
+          </ul>
+          <p><b>Why second:</b> it reuses the renderer as is, and the paid category for material rendering charges for exactly this export. It also produces output people share. <b>Risk:</b> browser encoding (WebCodecs) and long renders on low-memory machines; exports must chunk and resume.</p>
+
+          <h3 id="headless">3.3 Headless pipeline <span class="pill next">Alongside 3.1</span></h3>
+          <p><b>Job to be done:</b> keep <code>.icon</code> as the source in the repository and build every asset in CI, so icons never drift.</p>
+          <div class="card">
+            <div class="row stack"><span class="label">CLI</span><span class="value"><code>iconglass-studio export App.icon --targets ios,android,web,windows --out build/icons</code></span></div>
+            <div class="row"><span class="label">GitHub Action</span><span class="value">Wraps the CLI</span></div>
+            <div class="row"><span class="label">Deterministic renders</span><span class="value">Byte-stable output for caching and review diffs</span></div>
+          </div>
+
+          <h3 id="marks">3.4 Glass brand marks <span class="pill maybe">Prototype</span></h3>
+          <p>The material on logo lock-ups and wordmarks: non-square canvas, outlined text, SVG and raster export. It overlaps with vector tools, so prototype only if interviews show designers want marks that stay in sync with the app icon.</p>
+
+          <h3 id="ui">3.5 Glass UI components <span class="pill no">Out of scope</span></h3>
+          <p>Glass buttons, widgets and panels as CSS or WebGL would compete with Figma's included Glass effect and free MIT libraries. There is no defensible position.</p>
+        </section>
+
+        <section id="priority">
+          <h2>4 · Prioritisation</h2>
+          <p class="sub">Scores are the author's judgement on a 1 to 5 scale, not measured data. Higher effort means more work.</p>
+          <div class="card">
+            <script>
+              // rows: [name, reach, fit, differentiation, effort, decision, pill]
+              const R = [
+                ['3.1 Multi-platform icon pipeline', 5, 5, 4, 3, 'Build first', 'go'],
+                ['3.2 Marketing renders and motion', 4, 5, 3, 3, 'Build second', 'next'],
+                ['3.3 Headless pipeline', 3, 5, 3, 1, 'Alongside 3.1', 'next'],
+                ['3.4 Glass brand marks', 2, 3, 2, 3, 'Prototype', 'maybe'],
+                ['3.5 Glass UI components', 3, 2, 1, 4, 'Out of scope', 'no'],
+              ];
+              const meter = (n) => '<span class="meter" aria-hidden="true">' + [1,2,3,4,5].map(i => '<i class="' + (i <= n ? 'on' : '') + '"></i>').join('') + '</span>';
+              const f = (k, v) => '<span class="field" aria-label="' + k + ' ' + v + ' of 5">' + k + ' ' + meter(v) + '<b>' + v + '</b></span>';
+              document.write(R.map(r => '<div class="row stack"><span class="label" style="width:100%;justify-content:space-between">' + r[0] + '<span class="pill ' + r[6] + '">' + r[5] + '</span></span><span class="scores">' + f('Reach', r[1]) + f('Fit', r[2]) + f('Diff.', r[3]) + f('Effort', r[4]) + '</span></div>').join(''));
+            </script>
+          </div>
+        </section>
+
+        <section id="plan">
+          <h2>5 · Plan</h2>
+          <div class="card">
+            <div class="row phase"><span class="n zero">0</span><span><b>Parity</b><br><span class="meta">Remaining items in <a href="../parity.md">parity.md</a>; complete <code>.icon</code> specializations.<br>Exit: every item ticked; round-trip tests per specialization kind.</span></span></div>
+            <div class="row phase"><span class="n">1</span><span><b>Pipeline</b><br><span class="meta">Android adaptive and themed export with mask previews, Windows <code>.ico</code>, PWA and favicon set, legacy <code>.icns</code>; Android variants; CLI <code>export --targets</code> and a GitHub Action.<br>Exit: one document builds a working set in Xcode, Android Studio and a PWA manifest validator.</span></span></div>
+            <div class="row phase"><span class="n">2</span><span><b>Renders</b><br><span class="meta">Aspect presets, backdrops, light and tilt timeline, MP4, WebM and PNG-sequence export.<br>Exit: a 6-second light sweep renders without dropped frames on an 8 GB machine.</span></span></div>
+            <div class="row phase"><span class="n">3</span><span><b>Validate brand marks</b><br><span class="meta">Prototype plus five designer interviews.<br>Exit: go or no-go recorded with notes.</span></span></div>
+          </div>
+        </section>
+
+        <section id="questions">
+          <h2>6 · Open questions</h2>
+          <div class="card">
+            <div class="row stack"><span class="label">Primary segment</span><span class="value">Indie developers shipping their own apps, or designers delivering to clients? It decides whether 3.1 and 3.3 or 3.2 come first.</span></div>
+            <div class="row stack"><span class="label">Where Android variants live</span><span class="value">A sidecar inside the <code>.icon</code> package keeps one source; it needs a test that Xcode ignores unknown files there.</span></div>
+            <div class="row stack"><span class="label">Distribution</span><span class="value">Flathub reaches far more Linux users than release assets, but needs a Flatpak manifest and review.</span></div>
+          </div>
+        </section>
+
+        <p class="footer">Iconglass Studio is an independent project, not affiliated with or endorsed by Apple Inc. Apple, Icon Composer, Liquid Glass, Xcode, iOS, macOS and watchOS are trademarks of Apple Inc. Markdown version: <a href="feature-expansion.md">feature-expansion.md</a>.</p>
+      </article>
+    </main>
+  </div>
+
+  <!-- Inspector: the decision at a glance -->
+  <aside class="inspector" aria-label="Decision">
+    <div class="titlebar"><b style="font-size:13px">Decision</b></div>
+    <div class="section">
+      <div class="section-head"><h4>Recommendation</h4><span>Phase order</span></div>
+      <div class="card">
+        <div class="row"><span class="label">Icon pipeline</span><span class="pill go">1</span></div>
+        <div class="row sub"><span class="label">Headless CLI</span><span class="pill next">with 1</span></div>
+        <div class="row"><span class="label">Renders and motion</span><span class="pill next">2</span></div>
+        <div class="row"><span class="label">Brand marks</span><span class="pill maybe">test</span></div>
+        <div class="row"><span class="label">UI components</span><span class="pill no">no</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h4>Evidence</h4><span>Public pages</span></div>
+      <div class="card">
+        <div class="row"><span class="label">Products scanned</span><span class="value">8</span></div>
+        <div class="row"><span class="label">Usage or revenue data</span><span class="value">None</span></div>
+        <div class="row"><span class="label">Scores</span><span class="value">Author's judgement</span></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h4>Next step</h4></div>
+      <div class="card"><div class="row stack"><span class="value" style="color:var(--ink)">Finish parity (phase 0), then interview five users from each segment before phase 1 starts.</span></div></div>
+    </div>
+  </aside>
+</div>
+<script>
+  // Highlight the section in view in the sidebar, like a selected layer.
+  const links = [...document.querySelectorAll('.tree a')];
+  const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const io = new IntersectionObserver((es) => {
+    es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + e.target.id))); });
+  }, { rootMargin: '-60px 0px -70% 0px' });
+  targets.forEach(t => io.observe(t));
+</script>
+</body>
+</html>

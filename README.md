@@ -143,7 +143,7 @@ In the app, the same API is available as `window.iconglassStudio` (`apply`, `upd
 
 ## Roadmap
 
-Open parity items are tracked in [docs/parity.md](docs/parity.md). Product directions beyond app icons are analysed in [docs/case-studies/feature-expansion.md](docs/case-studies/feature-expansion.md).
+Open parity items are tracked in [docs/parity.md](docs/parity.md). Product directions beyond app icons are analysed in the [feature-expansion case study](https://sendsaf.github.io/iconglass-studio/case-studies/feature-expansion.html) ([Markdown](docs/case-studies/feature-expansion.md)).
 
 ## Contributing
 
