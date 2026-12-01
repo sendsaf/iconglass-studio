@@ -169,6 +169,7 @@ function layerState(layer: Layer, layers: Layer[]): Record<string, unknown> {
     file: layer.sourceFile ?? null,
     layout: layer.layout,
     fill: layer.fill,
+    ...(layer.appearances ? { appearances: layer.appearances } : {}),
     liquidGlass: Object.fromEntries(GLASS_KEYS.filter((k) => layer.liquidGlass[k] !== undefined).map((k) => [k, layer.liquidGlass[k]])),
   };
 }

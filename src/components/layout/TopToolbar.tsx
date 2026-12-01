@@ -148,7 +148,19 @@ export function TopToolbar() {
     window.iconglass?.onMenu(run);
     const onEvent = (e: Event) => run((e as CustomEvent<string>).detail);
     window.addEventListener('ic-menu', onEvent);
-    return () => window.removeEventListener('ic-menu', onEvent);
+    // File and View shortcuts. Undo, redo and layer shortcuts already live in the layer list.
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || (e.target as HTMLElement)?.matches?.('input, textarea')) return;
+      const k = e.key.toLowerCase();
+      const cmd = e.altKey ? (k === 's' ? 'toggle-sidebar' : null)
+        : k === 'o' ? 'open-icon' : k === 's' ? 'save-icon' : k === 'e' ? (e.shiftKey ? 'export-all' : 'export-png')
+        : k === '=' || k === '+' ? 'zoom-in' : k === '-' ? 'zoom-out' : k === '0' ? 'zoom-actual' : null;
+      if (!cmd) return;
+      e.preventDefault();
+      run(cmd);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('ic-menu', onEvent); window.removeEventListener('keydown', onKey); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -395,7 +407,7 @@ export function TopToolbar() {
           <div className="editor-export">
             <button onClick={() => exportAs(DEFAULT_EXPORT)} className="editor-export-action" title="Export PNG · 1024 × 1024">
               <ExportIcon size={16} aria-hidden="true" />
-              Export
+              <span>Export</span>
             </button>
             <button
               onClick={() => togglePopover('export')}

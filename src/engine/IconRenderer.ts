@@ -3,6 +3,7 @@ import type { RenderContext, Layer, BackgroundConfig, AppearanceMode, LayerEffec
 import type { LiquidGlassConfig } from '../types/index';
 import { squirclePath, createBackgroundCanvas } from './ImageProcessor';
 import { LiquidGlassRenderer } from './LiquidGlass';
+import { forAppearance } from './appearance';
 import { CHICLET_CLEAR_HIGHLIGHTS, CHICLET_HIGHLIGHTS, CHICLET_LIGHT_LONGITUDE, CHICLET_LUMINANCE, CLEAR_MODE, LAYER_SHADOW, MATERIAL, MITIGATED, SYSTEM_GRADIENT } from './glassContract';
 import type { DarklightPlacement, GlassRenderer, LiquidGlassParams, Vcm } from './glassContract';
 import { $webgl2Restores, setWebgl2Status, setWebgl2Error } from '../store/uiStore';
@@ -871,7 +872,8 @@ async function renderIconToCanvasImpl(
   ctx: RenderContext,
   bare: boolean,
 ): Promise<void> {
-  const { layers, background, lightAngle, appearanceMode, size } = ctx;
+  const { background, lightAngle, appearanceMode, size } = ctx;
+  const layers = forAppearance(ctx.layers, appearanceMode);
   const isClear = appearanceMode === 'clear' || appearanceMode === 'clearDark';
 
   const renderer = getWebGLRenderer(size);

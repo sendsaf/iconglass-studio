@@ -1,3 +1,21 @@
+# Iconglass Studio
+
+An Icon Composer for the web and Linux: Liquid Glass app icons with layers, groups, per-appearance colours and real `.icon` files for Xcode.
+
+Built on [Liquid Composer](https://github.com/frontedu/liquid-composer) by Eddu (MIT). Iconglass Studio adds Icon Composer's window layout and look (full-height sidebar and inspector, grouped inspector rows, canvas backdrops, live appearance thumbnails, light and dark themes), Dark-only colour and opacity changes saved as `.icon` specializations, and a Linux desktop app.
+
+## Run it
+
+- Web: `npm ci`, then `npm run dev` (or `npm run build` and serve `dist/`).
+- Linux app: `npm run dist:linux`, then run `release/Iconglass-Studio-<version>-x86_64.AppImage`. A `.tar.gz` is built next to it.
+- Windows: `electron-builder --win` is configured but not tested yet.
+
+Shortcuts: Ctrl O open, Ctrl S save `.icon`, Ctrl E export PNG, Ctrl Shift E all appearances, Ctrl Z and Ctrl Shift Z undo and redo, Ctrl Alt S sidebar, Ctrl Alt G grid, Ctrl = and Ctrl - zoom.
+
+---
+
+Original Liquid Composer README follows.
+
 <p align="center">
   <img src="public/icon-512.png" width="110" alt="Liquid Composer icon" />
 </p>

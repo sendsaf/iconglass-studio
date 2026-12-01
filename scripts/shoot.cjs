@@ -18,6 +18,7 @@ const [out, w = 1440, h = 900, setup = ''] = process.argv.slice(2);
   await p.goto('https://app.test/'); await p.waitForTimeout(3000);
   if (setup) { await p.evaluate(setup).catch(e => errs.push('setup ' + e.message)); await p.waitForTimeout(1200); }
   await p.screenshot({ path: out });
+  const extra = await p.evaluate('window.__out').catch(() => null); if (extra) console.log('OUT', typeof extra === 'string' ? extra : JSON.stringify(extra));
   console.log(JSON.stringify({ out, errs }));
   await b.close();
 })();

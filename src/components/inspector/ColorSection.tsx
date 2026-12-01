@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
-import { $layers, updateLayer, updateLayerFill } from '../../store/iconStore';
+import { $layers, updateLayer, updateLayerFill, updateLayerAppearance } from '../../store/iconStore';
+import { layerForAppearance } from '../../engine/appearance';
 import { $selectedLayerId } from '../../store/uiStore';
 import { CircleHalfTilt, Intersect, PaintBucket } from '@phosphor-icons/react';
 import { Section, Row, Field } from '../ui/Rows';
@@ -49,6 +50,13 @@ export function ColorSection() {
   const layers = useStore($layers);
   const mode = useStore($appearanceMode);
   const layer = layers.find((l) => l.id === selectedId);
+  // Icon Composer edits the appearance on screen: in Dark, changes go to Dark only unless the scope says All.
+  const [scopeAll, setScopeAll] = useState(false);
+  useEffect(() => setScopeAll(false), [mode]);
+  const perMode = mode !== 'default' && !scopeAll ? mode : null;
+  const eff = layer ? layerForAppearance(layer, mode) : undefined;
+  const writeFill = (f: FillConfig) => { if (!layer) return; if (perMode) updateLayerAppearance(layer.id, perMode, { fill: f }); else writeFill(f); };
+  const writeOpacity = (v: number) => { if (!layer) return; if (perMode) updateLayerAppearance(layer.id, perMode, { opacity: v }); else updateLayer(layer.id, { opacity: v }); };
 
   const [localSolidColor, setLocalSolidColor] = useState<string>('#ffffff');
   const debouncedSolidColor = useDebounce(localSolidColor, 10);
@@ -60,58 +68,67 @@ export function ColorSection() {
   const skipStopsSync = useRef(true);
 
   useLayoutEffect(() => {
-    if (layer?.fill.type === 'solid') {
-      const color = layer.fill.color ?? '#ffffff';
+    if (eff?.fill.type === 'solid') {
+      const color = eff!.fill.color ?? '#ffffff';
       if (color !== localSolidColor && color !== debouncedSolidColor) {
         skipSolidSync.current = true;
         setLocalSolidColor(color);
       }
-    } else if (layer?.fill.type === 'gradient' && 'stops' in layer.fill) {
-      const stops = JSON.stringify(layer.fill.stops);
+    } else if (eff?.fill.type === 'gradient' && 'stops' in eff!.fill) {
+      const stops = JSON.stringify(eff!.fill.stops);
       if (stops !== JSON.stringify(localStops) && stops !== JSON.stringify(debouncedStops)) {
         skipStopsSync.current = true;
-        setLocalStops(layer.fill.stops as typeof localStops);
+        setLocalStops(eff!.fill.stops as typeof localStops);
       }
     }
-  }, [layer?.id, layer?.fill]);
+  }, [layer?.id, eff?.fill]);
 
   useEffect(() => {
     if (!layer) return;
     if (skipSolidSync.current) { skipSolidSync.current = false; return; }
-    if (layer.fill.type === 'solid' && debouncedSolidColor !== layer.fill.color && HEX_RE.test(debouncedSolidColor)) {
-      updateLayerFill(layer.id, { type: 'solid', color: debouncedSolidColor });
+    if (eff!.fill.type === 'solid' && debouncedSolidColor !== eff!.fill.color && HEX_RE.test(debouncedSolidColor)) {
+      writeFill({ type: 'solid', color: debouncedSolidColor });
     }
   }, [debouncedSolidColor]);
 
   useEffect(() => {
-    if (!layer || layer.fill.type !== 'gradient' || !('stops' in layer.fill)) return;
+    if (!layer || eff!.fill.type !== 'gradient' || !('stops' in eff!.fill)) return;
     if (skipStopsSync.current) { skipStopsSync.current = false; return; }
-    if (debouncedStops.length > 0 && debouncedStops.every((s) => HEX_RE.test(s.color)) && JSON.stringify(debouncedStops) !== JSON.stringify(layer.fill.stops)) {
-      updateLayerFill(layer.id, { type: 'gradient', stops: debouncedStops, angle: layer.fill.angle });
+    if (debouncedStops.length > 0 && debouncedStops.every((s) => HEX_RE.test(s.color)) && JSON.stringify(debouncedStops) !== JSON.stringify(eff!.fill.stops)) {
+      writeFill({ type: 'gradient', stops: debouncedStops, angle: eff!.fill.angle });
     }
   }, [debouncedStops]);
 
   if (!layer) return null;
 
-  const fill = layer.fill;
+  const fill = eff!.fill;
+  const hasOverride = !!(mode !== 'default' && layer.appearances?.[mode]);
 
   const hexInput = (value: string, onChange: (v: string) => void, label: string) => (
     <input type="text" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="ic-hex" spellCheck={false} />
   );
   const setFillType = (v: string) => {
-    if (v === 'none') updateLayerFill(layer.id, { type: 'none' });
-    else if (v === 'solid') { setLocalSolidColor('#ffffff'); updateLayerFill(layer.id, { type: 'solid', color: '#ffffff' }); }
+    if (v === 'none') writeFill({ type: 'none' });
+    else if (v === 'solid') { setLocalSolidColor('#ffffff'); writeFill({ type: 'solid', color: '#ffffff' }); }
     else {
       const initialStops = [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#000000' }];
       setLocalStops(initialStops);
-      updateLayerFill(layer.id, { type: 'gradient', stops: initialStops, angle: 90 });
+      writeFill({ type: 'gradient', stops: initialStops, angle: 90 });
     }
   };
 
   return (
-    <Section title="Color" scope={MODE_LABEL[mode]}>
+    <Section
+      title="Color"
+      scope={mode === 'default' ? 'Default' : (
+        <Select ariaLabel="Apply color changes to" className="ic-select ic-scope-select"
+          value={scopeAll ? 'all' : 'mode'}
+          options={[{ value: 'mode', label: `${MODE_LABEL[mode]}${hasOverride ? ' •' : ''}` }, { value: 'all', label: 'All Appearances' }, ...(hasOverride ? [{ value: 'reset', label: `Clear ${MODE_LABEL[mode]} Changes` }] : [])]}
+          onChange={(v) => { if (v === 'reset') updateLayerAppearance(layer.id, mode as 'dark', null); else setScopeAll(v === 'all'); }} />
+      )}
+    >
       <Row icon={CircleHalfTilt} label="Opacity">
-        <Field ariaLabel="Opacity" value={layer.opacity} onChange={(v) => updateLayer(layer.id, { opacity: v })} min={0} max={100} unit="%" />
+        <Field ariaLabel="Opacity" value={eff!.opacity} onChange={writeOpacity} min={0} max={100} unit="%" />
       </Row>
       <Row icon={Intersect} label="Blend Mode">
         <Select ariaLabel="Layer blend mode" value={layer.blendMode} onChange={(v) => updateLayer(layer.id, { blendMode: v as BlendMode })} options={BLEND_MODES} className="ic-select" />

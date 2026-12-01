@@ -264,6 +264,29 @@ function positionFromIcon(p: unknown): { scale: number; t: Point } {
 
 // ── Export ──
 
+// Icon Composer stores per-appearance values as "<key>-specializations": [{ value }, { appearance: "dark", value }].
+// Only Dark has a slot in the format; Clear Light and Clear Dark are rendered from the base layer.
+function darkSpecializations(layer: Layer, wrapped: boolean): Json {
+  const dark = layer.appearances?.dark;
+  if (!dark) return {};
+  const out: Json = {};
+  const spec = (key: string, base: unknown, value: unknown) => { out[`${key}-specializations`] = [{ value: base }, { appearance: 'dark', value }]; };
+  if (dark.fill) spec('fill', fillToIcon(layer.fill), fillToIcon(dark.fill));
+  if (dark.opacity !== undefined && !wrapped) spec('opacity', round(layer.opacity / 100), round(dark.opacity / 100));
+  if (dark.visible !== undefined && !wrapped) spec('hidden', !layer.visible, !dark.visible);
+  return out;
+}
+
+function darkFromIcon(l: Json): Layer['appearances'] | undefined {
+  const pick = (key: string) => (Array.isArray(l[`${key}-specializations`]) ? (l[`${key}-specializations`] as unknown[]) : [])
+    .filter(isRecord).find((x) => x.appearance === 'dark');
+  const dark: NonNullable<Layer['appearances']>['dark'] = {};
+  const f = pick('fill'); if (f) dark.fill = fillFromIcon(f.value);
+  const o = pick('opacity'); if (o && typeof o.value === 'number') dark.opacity = pct(o.value);
+  const h = pick('hidden'); if (h && typeof h.value === 'boolean') dark.visible = !h.value;
+  return Object.keys(dark).length ? { dark } : undefined;
+}
+
 export async function exportIconDocument(name: string, layers: Layer[], background: BackgroundConfig): Promise<Blob> {
   const folder = `${safeName(name)}.icon`;
   const files: Record<string, Uint8Array> = {};
@@ -299,6 +322,7 @@ export async function exportIconDocument(name: string, layers: Layer[], backgrou
       opacity: wrapped ? 1 : round(layer.opacity / 100),
       'blend-mode': wrapped ? 'normal' : blendToIcon(layer.blendMode, warnings),
       position: positionToIcon(layer.layout, asset?.fit ?? 1),
+      ...darkSpecializations(layer, wrapped),
     };
   };
 
@@ -434,6 +458,8 @@ export async function importIconDocument(file: Blob, fileName: string): Promise<
       layer.opacity = pct(num(l.opacity, 1) * (unwrap ? num(g.opacity, 1) : 1));
       layer.blendMode = unwrap && layerBlend === 'normal' ? groupBlend : layerBlend;
       layer.fill = fillFromIcon(l.fill);
+      layer.appearances = darkFromIcon(l);
+      ['fill', 'opacity', 'hidden'].forEach((k) => { if (layer.appearances) specializations.delete(`${k}-specializations`); });
       layer.liquidGlass = glassFromIcon(layer.liquidGlass, g, l.glass !== false, warnings);
       layer.layout = {
         x: round(((groupPos.t[0] + groupPos.scale * pos.t[0]) / CANVAS_POINTS) * 100, 3),

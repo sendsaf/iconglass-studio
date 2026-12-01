@@ -98,6 +98,8 @@ export interface Layer {
   fill: FillConfig;
   liquidGlass: LiquidGlassConfig;
   layout: LayerLayout;
+  /** Per-appearance changes (Icon Composer's specializations). Default is the base layer itself. */
+  appearances?: Partial<Record<Exclude<AppearanceMode, 'default'>, AppearanceOverride>>;
 }
 
 export type BackgroundPreset = 'warm' | 'cool' | 'forest' | 'ocean' | 'sunset' | 'mono';

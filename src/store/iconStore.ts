@@ -8,6 +8,7 @@ import type {
   LiquidGlassConfig,
   FillConfig,
   IconDocument,
+  AppearanceOverride,
 } from '../types/index';
 
 function generateId(): string {
@@ -182,6 +183,16 @@ export function updateAllLayersLiquidGlass(updates: Partial<LiquidGlassConfig>) 
     }))
   );
   $iconModified.set(true);
+}
+
+/** Change one layer for one appearance only. Pass null to drop that appearance's changes. */
+export function updateLayerAppearance(id: string, mode: Exclude<AppearanceMode, 'default'>, patch: AppearanceOverride | null) {
+  const layer = $layers.get().find((l) => l.id === id);
+  if (!layer) return;
+  const appearances = { ...(layer.appearances ?? {}) };
+  if (patch === null) delete appearances[mode];
+  else appearances[mode] = { ...(appearances[mode] ?? {}), ...patch };
+  updateLayer(id, { appearances: Object.keys(appearances).length ? appearances : undefined });
 }
 
 export function updateLayerFill(id: string, fill: FillConfig) {

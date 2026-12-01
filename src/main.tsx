@@ -1,6 +1,5 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { inject } from '@vercel/analytics';
 import { AppLayout } from './components/layout/AppLayout';
 import { initPersistence } from './store/persistence';
 import { $persistenceEnabled } from './store/uiStore';
@@ -12,8 +11,8 @@ const agentMode = new URLSearchParams(location.search).has('agent');
 if (agentMode) {
   $persistenceEnabled.set(false);
 } else {
-  inject({ beforeSend: (event) => ({ ...event, url: event.url.split('#')[0] }) });
-  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // The desktop app ships its files, so only the web app needs the offline service worker.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !window.iconglass) {
     addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.error), { once: true });
   }
 }

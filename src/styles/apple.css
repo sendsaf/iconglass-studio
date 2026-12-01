@@ -277,3 +277,16 @@ html, body { background: var(--win); color: var(--ink); }
 /* the + button in the sidebar footer imports, so the import card only shows on an empty document */
 .ic-sidebar .layer-import[data-compact='true'] { display: none; }
 .editor-document-modified { background: var(--ink-3); }
+
+/* narrower windows: keep every control, drop words before controls */
+@media (max-width: 1360px) and (min-width: 768px) {
+  .layer-sidebar.ic-sidebar { width: 220px; }
+  .inspector-panel.ic-inspector { width: 280px; }
+  .editor-tool-label, .editor-export-action span { display: none; }
+  .editor-toolbar { gap: 6px; }
+  .editor-toolbar-tools { gap: 6px; }
+}
+@media (max-width: 1180px) and (min-width: 768px) {
+  .layer-sidebar.ic-sidebar { width: 200px; }
+  .ic-backdrop-swatch { width: 22px; }
+}
